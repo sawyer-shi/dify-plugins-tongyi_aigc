@@ -10,7 +10,16 @@ import requests
 from dify_plugin import Tool
 from dify_plugin.entities.tool import ToolInvokeMessage
 
+from tools._wan3 import (
+    build_wan3_api_url,
+    build_wan3_parameters,
+    is_wan3_model,
+)
+
 logger = logging.getLogger(__name__)
+
+WAN27_RESOLUTIONS = {"720P", "1080P"}
+WAN27_RATIOS = {"16:9", "9:16", "1:1", "4:3", "3:4"}
 
 
 class WanText2VideoTool(Tool):
@@ -28,13 +37,6 @@ class WanText2VideoTool(Tool):
                 yield self.create_text_message(msg)
                 return
 
-            api_url = "https://dashscope.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis"
-            headers = {
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-                "X-DashScope-Async": "enable",
-            }
-
             model = tool_parameters.get("model", "wan2.6-t2v").strip()
             prompt = tool_parameters.get("prompt", "").strip()
             if not prompt:
@@ -44,6 +46,7 @@ class WanText2VideoTool(Tool):
                 return
 
             is_wan27 = model.startswith("wan2.7-")
+            is_wan3 = is_wan3_model(model)
 
             payload: dict[str, Any] = {
                 "model": model,
@@ -52,7 +55,9 @@ class WanText2VideoTool(Tool):
             }
 
             input_params = payload["input"]
-            if is_wan27:
+            if is_wan3:
+                prompt_limit = 20000
+            elif is_wan27:
                 prompt_limit = 5000
             elif model.startswith("wan2.6-t2v") or model.startswith("wan2.5-t2v"):
                 prompt_limit = 1500
@@ -62,10 +67,15 @@ class WanText2VideoTool(Tool):
 
             negative_prompt = tool_parameters.get("negative_prompt", "")
             if negative_prompt:
-                input_params["negative_prompt"] = negative_prompt.strip()[:500]
+                if is_wan3:
+                    yield self.create_text_message(
+                        "ℹ️ wan3.0 不支持 negative_prompt，已忽略。"
+                    )
+                else:
+                    input_params["negative_prompt"] = negative_prompt.strip()[:500]
 
             audio_url = tool_parameters.get("audio_url", "")
-            if audio_url and (
+            if audio_url and not is_wan3 and (
                 is_wan27
                 or model.startswith("wan2.6-t2v")
                 or model.startswith("wan2.5-t2v")
@@ -73,17 +83,39 @@ class WanText2VideoTool(Tool):
                 processed_audio = self._process_audio(audio_url)
                 if processed_audio:
                     input_params["audio_url"] = processed_audio
+            elif audio_url and is_wan3:
+                yield self.create_text_message(
+                    "ℹ️ wan3.0 文生视频不支持传入音频，已忽略 audio_url。"
+                )
 
             params = payload["parameters"]
 
             size = tool_parameters.get("size", "")
             resolution = tool_parameters.get("resolution", "")
             ratio = tool_parameters.get("ratio", "")
-            if is_wan27:
+            if is_wan3:
+                params.update(build_wan3_parameters(tool_parameters))
+                if tool_parameters.get("shot_type"):
+                    yield self.create_text_message(
+                        "ℹ️ wan3.0 不支持 shot_type，已忽略。"
+                    )
+            elif is_wan27:
                 if resolution:
-                    params["resolution"] = str(resolution).strip().upper()
+                    resolution = str(resolution).strip().upper()
+                    if resolution not in WAN27_RESOLUTIONS:
+                        yield self.create_text_message(
+                            "ℹ️ wan2.7-t2v 仅支持 720P/1080P，已自动回退为 1080P。"
+                        )
+                        resolution = "1080P"
+                    params["resolution"] = resolution
                 if ratio:
-                    params["ratio"] = str(ratio).strip()
+                    ratio = str(ratio).strip()
+                    if ratio not in WAN27_RATIOS:
+                        yield self.create_text_message(
+                            "ℹ️ wan2.7-t2v 不支持该宽高比，已自动回退为 16:9。"
+                        )
+                        ratio = "16:9"
+                    params["ratio"] = ratio
 
                 if size and ("resolution" not in params or "ratio" not in params):
                     mapped_resolution, mapped_ratio = self._map_size_to_wan27(size)
@@ -95,14 +127,14 @@ class WanText2VideoTool(Tool):
                 params["size"] = str(size).strip()
 
             duration = tool_parameters.get("duration")
-            if duration is not None:
+            if duration is not None and not is_wan3:
                 try:
                     params["duration"] = int(duration)
                 except (TypeError, ValueError):
                     pass
 
             prompt_extend = tool_parameters.get("prompt_extend")
-            if prompt_extend is not None:
+            if prompt_extend is not None and not is_wan3:
                 params["prompt_extend"] = prompt_extend
 
             shot_type = tool_parameters.get("shot_type", "")
@@ -116,15 +148,28 @@ class WanText2VideoTool(Tool):
                 params["audio"] = audio
 
             watermark = tool_parameters.get("watermark")
-            if watermark is not None:
+            if watermark is not None and not is_wan3:
                 params["watermark"] = watermark
 
             seed = tool_parameters.get("seed")
-            if seed is not None:
+            if seed is not None and not is_wan3:
                 try:
                     params["seed"] = int(seed)
                 except (TypeError, ValueError):
                     pass
+
+            if is_wan3:
+                api_url, wan3_error = build_wan3_api_url(self.runtime.credentials)
+                if wan3_error:
+                    yield self.create_text_message(wan3_error)
+                    return
+            else:
+                api_url = "https://dashscope.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis"
+            headers = {
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+                "X-DashScope-Async": "enable",
+            }
 
             yield self.create_text_message("🚀 文生视频任务启动中...")
             yield self.create_text_message(f"🤖 使用模型: {model}")

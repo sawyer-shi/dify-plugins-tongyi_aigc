@@ -4,12 +4,17 @@ A powerful Dify plugin providing comprehensive AI-powered image and video genera
 
 ## Version Information
 
-- **Current Version**: v0.0.4
-- **Release Date**: 2026-07-05
+- **Current Version**: v0.0.5
+- **Release Date**: 2026-09-20
 - **Compatibility**: Dify Plugin Framework
 - **Python Version**: 3.12
 
 ### Version History
+- **v0.0.5** (2026-09-20):
+  - Added **Wan3.0** (wan3.0-video / wan3.0-video-prime) all-in-one video generation model support
+  - wan3.0 capabilities: text-to-video, first-frame/first+last-frame video, all-reference video (image/video/audio free combinations), file-to-video, webpage-to-video, video editing, and video extension (up to 30s, 30fps)
+  - wan3.0 uses the workspace-bound Bailian MaaS endpoint: add optional `workspace_id` + `region` credentials (region must match your API key)
+  - Extended tools: wan_text_2_video, wan_first_image_2_video, wan_first_end_image_2_video, wan_reference_video (new file_url/link_url params), wan_video_continue, wan_video_query (auto MaaS endpoint fallback)
 - **v0.0.4** (2026-07-05):
   - Added **HappyHorse 1.1** model for all HappyHorse video generation tools
   - Updated default model to happyhorse-1.1 for all HappyHorse features
@@ -43,9 +48,10 @@ A powerful Dify plugin providing comprehensive AI-powered image and video genera
 
 
 - **Multiple Generation Modes**: Text-to-image, text-to-video, image-to-image, image-to-video, image translation
-- **Latest AI Models**: Supports wan2.7, qwen-image2.0, Z-image, wan2.6, wan2.5, wan2.2 for images; wan2.7-t2v, wan2.6-t2v, wan2.5-t2v-preview, wan2.2-t2v-plus for videos
+- **Latest AI Models**: Supports wan3.0, wan2.7, qwen-image2.0, Z-image, wan2.6, wan2.5, wan2.2 for images and videos
+- **Wan3.0 All-in-One Video**: Text-to-video, first/last frame, reference (image/video/audio), file/webpage-to-video, video editing and extension, up to 30 seconds at 30fps
 - **Flexible Image Sizes**: Multiple aspect ratios from 1:1 to 21:9 with various resolutions
-- **Video Generation**: Create videos with customizable duration (2-15 seconds) and synchronized audio
+- **Video Generation**: Create videos with customizable duration (up to 30 seconds for wan3.0) and synchronized audio
 - **Image Translation**: Translate text in images with AI-powered OCR and translation (14+ languages)
 - **First-Last Frame Video**: Create videos from first and last frame images
 - **Reference Video**: Generate videos based on reference video style
@@ -130,23 +136,25 @@ Translate text in images with AI-powered OCR and translation.
 
 #### Text to Video (wan_text_2_video)
 Generate videos from text descriptions using Wanxiang models.
-- **Supported Models**: wan2.7-t2v, wan2.6-t2v, wan2.5-t2v-preview, wan2.2-t2v-plus, wanx2.1-t2v-turbo, wanx2.1-t2v-plus
+- **Supported Models**: wan3.0-video, wan3.0-video-prime, wan2.7-t2v, wan2.6-t2v, wan2.5-t2v-preview, wan2.2-t2v-plus, wanx2.1-t2v-turbo, wanx2.1-t2v-plus
 - **Features**:
-  - Duration: 2-15 seconds (model dependent)
-  - Resolution control: `resolution + ratio` (wan2.7) or `size` (wan2.6 and earlier)
+  - wan3.0: prompts up to 20000 chars, duration 2-30s (or -1 smart duration), 480P/720P/1080P, adaptive ratio, up to 30fps output (requires workspace_id + region credentials)
+  - Duration: 2-15 seconds for wan2.x (model dependent); up to 30 seconds for wan3.0
+  - Resolution control: `resolution + ratio` (wan3.0/wan2.7) or `size` (wan2.6 and earlier)
   - Synchronized audio generation
   - Prompt intelligent rewriting
   - Single/Multi shot support (shot_type for wan2.6, prompt-driven for wan2.7)
-  - Custom audio URL support
-  - Negative prompt support
+  - Custom audio URL support (wan2.x)
+  - Negative prompt support (wan2.x)
 
 #### Image to Video (wan_first_image_2_video)
 Generate video from a single image with text description.
-- **Supported Models**: wan2.7-i2v, wan2.6-i2v, wan2.5-i2v-preview, wan2.2-i2v-flash, wan2.2-i2v-plus, wanx2.1-i2v-turbo, wanx2.1-i2v-plus
+- **Supported Models**: wan3.0-video, wan3.0-video-prime, wan2.7-i2v, wan2.6-i2v, wan2.5-i2v-preview, wan2.2-i2v-flash, wan2.2-i2v-plus, wanx2.1-i2v-turbo, wanx2.1-i2v-plus
 - **Features**:
   - Multi-modal inputs on wan2.7-i2v: first-frame, first+last frame, or video continuation
+  - wan3.0: first-frame / first+last frame modes (audio not supported in these modes) and video continuation via reference_video
   - Single image input as first frame (legacy models)
-  - Duration: 2-15 seconds (model dependent)
+  - Duration: 2-15 seconds for wan2.x; up to 30s (or -1 smart) for wan3.0
   - Resolution: 480P, 720P, 1080P
   - Synchronized audio generation
   - Video effect templates
@@ -155,32 +163,33 @@ Generate video from a single image with text description.
 
 #### First-Last Frame Video (wan_first_end_image_2_video)
 Generate video from first and last frame images.
-- **Supported Models**: wan2.2-kf2v-flash
+- **Supported Models**: wan3.0-video, wan3.0-video-prime, wan2.7-i2v, wan2.2-kf2v-flash
 - **Features**:
   - First and last frame input
   - Smooth transition generation
   - Resolution: 480P, 720P, 1080P
-  - Video effect templates
+  - Video effect templates (wan2.x)
   - Prompt intelligent rewriting
 
 #### Reference Video (wan_reference_video)
-Generate videos based on reference video style.
-- **Supported Models**: wan2.7-r2v, wan2.6-r2v, wan2.6-r2v-flash
+Generate videos based on reference media.
+- **Supported Models**: wan3.0-video, wan3.0-video-prime, wan2.7-r2v, wan2.6-r2v, wan2.6-r2v-flash
 - **Features**:
-  - Multi-modal references (images/videos) input (up to 5)
+  - wan3.0 all-in-one reference mode: reference images (≤10) / videos (≤5) / audios (≤5) free combination, plus file-to-video and webpage-to-video (file_url / link_url), reference voice mapped to reference_audio, prompts up to 20000 chars referencing media by order (图1/视频1/音频1), also covers video editing and extension use cases
+  - Multi-modal references (images/videos) input (up to 5) for wan2.7
   - Optional first-frame and reference voice support (wan2.7-r2v)
-  - Duration: 2-10 seconds (or up to 15s for wan2.7 without reference video)
-  - Resolution: 720P or 1080P (multiple aspect ratios)
+  - Duration: 2-10 seconds (or up to 15s for wan2.7 without reference video); wan3.0 up to 30s or -1 smart duration
+  - Resolution: 480P/720P/1080P (wan3.0) or 720P/1080P (wan2.7), adaptive ratio for wan3.0
   - Synchronized audio generation (wan2.6-r2v-flash only)
-  - Single/Multi shot support
-  - Prompt intelligent rewriting
+  - Single/Multi shot support (wan2.x)
+  - Prompt intelligent rewriting (forced on for wan3.0 file/link inputs)
 
 #### Video Continuation (wan_video_continue)
 Continue a video from an existing first clip.
-- **Supported Models**: wan2.7-i2v
+- **Supported Models**: wan3.0-video, wan3.0-video-prime, wan2.7-i2v
 - **Features**:
-  - Supports `first_clip` and `first_clip + last_frame`
-  - Duration 2-15 seconds and 720P/1080P resolution
+  - Supports `first_clip` and `first_clip + last_frame` (wan2.7); wan3.0 uses reference_video + extension-intent prompt with adaptive ratio (last frame as reference image)
+  - Duration 2-15 seconds (wan2.7) or up to 30s / -1 smart (wan3.0)
   - Prompt intelligent rewriting and watermark control
 
 #### Video Query (wan_video_query)
@@ -189,6 +198,7 @@ Query the status and results of video generation tasks.
   - Real-time task status
   - Video download URL retrieval
   - Optional automatic video download
+  - Automatic wan3.0 MaaS endpoint fallback when the task is not found on DashScope (requires workspace_id + region credentials)
 
 #### Image Translation Query (qwen_image_translate_query)
 Query image translation task status and results.
@@ -225,7 +235,9 @@ Query image translation task status and results.
    ```
 
 2. Configure your Alibaba Cloud API credentials in the plugin settings:
-   - **API Key**: Your Alibaba Cloud DashScope API key
+   - **API Key**: Your Alibaba Cloud DashScope API key (secret-input, encrypted by Dify, never logged)
+   - **Workspace ID** (optional): Bailian business space ID, required for wan3.0 models
+   - **Region** (optional): Bailian workspace region (cn-beijing default), must match your API key region for wan3.0
 
 3. Install the plugin in your Dify environment
 

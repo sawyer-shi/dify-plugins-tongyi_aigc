@@ -10,7 +10,19 @@ import requests
 from dify_plugin import Tool
 from dify_plugin.entities.tool import ToolInvokeMessage
 
+from tools._wan3 import (
+    build_wan3_api_url,
+    build_wan3_parameters,
+    infer_wan3_media_type,
+    is_wan3_model,
+    mask_wan3_media_for_debug,
+    validate_wan3_media,
+)
+
 logger = logging.getLogger(__name__)
+
+WAN27_RESOLUTIONS = {"720P", "1080P"}
+WAN27_RATIOS = {"16:9", "9:16", "1:1", "4:3", "3:4"}
 
 
 class WanReferenceVideoTool(Tool):
@@ -23,6 +35,7 @@ class WanReferenceVideoTool(Tool):
         try:
             model = tool_parameters.get("model", "wan2.6-r2v").strip()
             is_wan27 = model.startswith("wan2.7-")
+            is_wan3 = is_wan3_model(model)
             api_key = self.runtime.credentials.get("api_key")
             if not api_key:
                 msg = "❌ API密钥未配置"
@@ -31,7 +44,9 @@ class WanReferenceVideoTool(Tool):
                 return
 
             reference_urls_str = tool_parameters.get("reference_urls", "").strip()
-            if not reference_urls_str:
+            file_url = tool_parameters.get("file_url", "").strip()
+            link_url = tool_parameters.get("link_url", "").strip()
+            if not reference_urls_str and not (is_wan3 and (file_url or link_url)):
                 yield self.create_text_message("❌ 请提供参考文件URL")
                 return
 
@@ -40,8 +55,11 @@ class WanReferenceVideoTool(Tool):
                 for url in reference_urls_str.split(";")
                 if url.strip()
             ]
-            if len(reference_urls) > 5:
+            if not is_wan3 and len(reference_urls) > 5:
                 yield self.create_text_message("❌ 最多支持5个参考文件")
+                return
+            if is_wan3 and len(reference_urls) > 20:
+                yield self.create_text_message("❌ 参考素材过多（最多20个URL）")
                 return
 
             processed_urls: list[str] = []
@@ -53,21 +71,62 @@ class WanReferenceVideoTool(Tool):
                 processed_urls.append(processed_url)
 
             prompt = tool_parameters.get("prompt", "").strip()
-            if not prompt:
+            if not prompt and not is_wan3:
                 yield self.create_text_message("❌ 请输入提示词")
                 return
 
-            prompt_limit = 5000 if is_wan27 else 1500
+            prompt_limit = 20000 if is_wan3 else (5000 if is_wan27 else 1500)
             payload: dict[str, Any] = {
                 "model": model,
-                "input": {
-                    "prompt": prompt[:prompt_limit],
-                },
+                "input": {},
                 "parameters": {},
             }
 
             input_params = payload["input"]
-            if is_wan27:
+            if prompt:
+                input_params["prompt"] = prompt[:prompt_limit]
+
+            has_file_or_link = False
+            if is_wan3:
+                first_frame_image = self._process_media(
+                    tool_parameters.get("first_frame_image", "")
+                )
+                if first_frame_image:
+                    yield self.create_text_message(
+                        "❌ wan3.0 参考生视频模式不支持 first_frame（与 reference_* 素材互斥），"
+                        "请改传 reference_image 或使用首帧图生视频工具。"
+                    )
+                    return
+
+                media: list[dict[str, str]] = []
+                for media_url in processed_urls:
+                    media.append(
+                        {
+                            "type": infer_wan3_media_type(media_url),
+                            "url": media_url,
+                        }
+                    )
+
+                reference_voice = self._process_audio(
+                    tool_parameters.get("reference_voice")
+                )
+                if reference_voice:
+                    media.append({"type": "reference_audio", "url": reference_voice})
+
+                if file_url:
+                    media.append({"type": "file", "url": file_url})
+                    has_file_or_link = True
+                if link_url:
+                    media.append({"type": "link", "url": link_url})
+                    has_file_or_link = True
+
+                validation_error = validate_wan3_media(media)
+                if validation_error:
+                    yield self.create_text_message(validation_error)
+                    return
+
+                input_params["media"] = media
+            elif is_wan27:
                 media: list[dict[str, str]] = []
                 for media_url in processed_urls:
                     media_type = self._infer_media_type(media_url)
@@ -107,16 +166,45 @@ class WanReferenceVideoTool(Tool):
 
             negative_prompt = tool_parameters.get("negative_prompt", "").strip()
             if negative_prompt:
-                input_params["negative_prompt"] = negative_prompt[:500]
+                if is_wan3:
+                    yield self.create_text_message(
+                        "ℹ️ wan3.0 不支持 negative_prompt，已忽略。"
+                    )
+                else:
+                    input_params["negative_prompt"] = negative_prompt[:500]
 
             params = payload["parameters"]
             size = tool_parameters.get("size", "1920*1080").strip()
             resolution = str(tool_parameters.get("resolution", "")).strip().upper()
             ratio = str(tool_parameters.get("ratio", "")).strip()
-            if is_wan27:
+            if is_wan3:
+                params.update(
+                    build_wan3_parameters(
+                        tool_parameters, force_prompt_extend=has_file_or_link
+                    )
+                )
+                if has_file_or_link and tool_parameters.get("prompt_extend") is False:
+                    yield self.create_text_message(
+                        "ℹ️ 传入 file/link 素材时 prompt_extend 必须开启，已强制开启。"
+                    )
+                if tool_parameters.get("shot_type", "single").strip() != "single":
+                    yield self.create_text_message(
+                        "ℹ️ wan3.0 不支持 shot_type，已忽略。"
+                    )
+            elif is_wan27:
                 if resolution:
+                    if resolution not in WAN27_RESOLUTIONS:
+                        yield self.create_text_message(
+                            "ℹ️ wan2.7-r2v 仅支持 720P/1080P，已自动回退为 1080P。"
+                        )
+                        resolution = "1080P"
                     params["resolution"] = resolution
                 if ratio:
+                    if ratio not in WAN27_RATIOS:
+                        yield self.create_text_message(
+                            "ℹ️ wan2.7-r2v 不支持该宽高比，已自动回退为 16:9。"
+                        )
+                        ratio = "16:9"
                     params["ratio"] = ratio
                 if size and ("resolution" not in params or "ratio" not in params):
                     mapped_resolution, mapped_ratio = self._map_size_to_wan27(size)
@@ -128,7 +216,7 @@ class WanReferenceVideoTool(Tool):
                 params["size"] = size
 
             duration = tool_parameters.get("duration", 5)
-            if duration is not None:
+            if duration is not None and not is_wan3:
                 try:
                     duration_value = int(duration)
                     if duration_value < 2:
@@ -148,28 +236,35 @@ class WanReferenceVideoTool(Tool):
                     pass
 
             prompt_extend = tool_parameters.get("prompt_extend")
-            if prompt_extend is not None:
+            if prompt_extend is not None and not is_wan3:
                 params["prompt_extend"] = prompt_extend
 
             shot_type = tool_parameters.get("shot_type", "single").strip()
-            if shot_type and not is_wan27:
+            if shot_type and not is_wan27 and not is_wan3:
                 params["shot_type"] = shot_type
             if (
                 tool_parameters.get("audio") is not None
                 and model == "wan2.6-r2v-flash"
                 and not is_wan27
+                and not is_wan3
             ):
                 params["audio"] = tool_parameters.get("audio")
-            if tool_parameters.get("watermark") is not None:
+            if tool_parameters.get("watermark") is not None and not is_wan3:
                 params["watermark"] = tool_parameters.get("watermark")
             seed = tool_parameters.get("seed")
-            if seed is not None:
+            if seed is not None and not is_wan3:
                 try:
                     params["seed"] = int(seed)
                 except (TypeError, ValueError):
                     pass
 
-            api_url = "https://dashscope.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis"
+            if is_wan3:
+                api_url, wan3_error = build_wan3_api_url(self.runtime.credentials)
+                if wan3_error:
+                    yield self.create_text_message(wan3_error)
+                    return
+            else:
+                api_url = "https://dashscope.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis"
             headers = {
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
@@ -177,6 +272,10 @@ class WanReferenceVideoTool(Tool):
             }
 
             debug_payload = json.loads(json.dumps(payload))
+            if is_wan3 and "media" in debug_payload.get("input", {}):
+                debug_payload["input"]["media"] = mask_wan3_media_for_debug(
+                    debug_payload["input"]["media"]
+                )
             if "reference_urls" in debug_payload.get("input", {}):
                 for i, url in enumerate(debug_payload["input"]["reference_urls"]):
                     if len(url) > 200:

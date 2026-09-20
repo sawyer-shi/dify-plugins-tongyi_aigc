@@ -12,6 +12,13 @@ from dify_plugin import Tool
 from dify_plugin.entities.tool import ToolInvokeMessage
 from PIL import Image
 
+from tools._wan3 import (
+    build_wan3_api_url,
+    build_wan3_parameters,
+    is_wan3_model,
+    mask_wan3_media_for_debug,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -25,6 +32,7 @@ class WanFirstEndImage2VideoTool(Tool):
         try:
             model = tool_parameters.get("model", "wan2.2-kf2v-flash").strip()
             is_wan27_i2v = model.startswith("wan2.7-i2v")
+            is_wan3 = is_wan3_model(model)
             api_key = self.runtime.credentials.get("api_key")
             if not api_key:
                 msg = "❌ API密钥未配置"
@@ -66,7 +74,30 @@ class WanFirstEndImage2VideoTool(Tool):
                 return
 
             payload: dict[str, Any]
-            if is_wan27_i2v:
+            if is_wan3:
+                media: list[dict[str, str]] = [
+                    {"type": "first_frame", "url": processed_first},
+                    {"type": "last_frame", "url": processed_last},
+                ]
+                if audio_url:
+                    yield self.create_text_message(
+                        "ℹ️ wan3.0 首尾帧模式不支持同时传入音频，已忽略 audio_url。"
+                    )
+
+                payload = {
+                    "model": model,
+                    "input": {
+                        "media": media,
+                    },
+                    "parameters": {},
+                }
+                if template:
+                    yield self.create_text_message(
+                        "ℹ️ wan3.0 不支持 template 参数，已忽略。"
+                    )
+                if prompt:
+                    payload["input"]["prompt"] = prompt[:20000]
+            elif is_wan27_i2v:
                 media: list[dict[str, str]] = [
                     {"type": "first_frame", "url": processed_first},
                     {"type": "last_frame", "url": processed_last},
@@ -106,29 +137,42 @@ class WanFirstEndImage2VideoTool(Tool):
 
             negative_prompt = tool_parameters.get("negative_prompt", "").strip()
             if negative_prompt:
-                payload["input"]["negative_prompt"] = negative_prompt[:500]
+                if is_wan3:
+                    yield self.create_text_message(
+                        "ℹ️ wan3.0 不支持 negative_prompt，已忽略。"
+                    )
+                else:
+                    payload["input"]["negative_prompt"] = negative_prompt[:500]
 
             params = payload["parameters"]
-            resolution = tool_parameters.get("resolution", "720P").strip().upper()
-            if is_wan27_i2v and resolution and resolution not in {"720P", "1080P"}:
-                yield self.create_text_message(
-                    "ℹ️ wan2.7-i2v 仅支持 720P/1080P，已自动回退为 1080P。"
-                )
-                resolution = "1080P"
-            if resolution:
-                params["resolution"] = resolution
-            params["duration"] = 5
-            if tool_parameters.get("prompt_extend") is not None:
-                params["prompt_extend"] = tool_parameters.get("prompt_extend")
-            if tool_parameters.get("watermark") is not None:
-                params["watermark"] = tool_parameters.get("watermark")
-            if tool_parameters.get("seed") is not None:
-                try:
-                    params["seed"] = int(tool_parameters.get("seed"))
-                except (TypeError, ValueError):
-                    pass
+            if is_wan3:
+                params.update(build_wan3_parameters(tool_parameters))
+            else:
+                resolution = tool_parameters.get("resolution", "720P").strip().upper()
+                if is_wan27_i2v and resolution and resolution not in {"720P", "1080P"}:
+                    yield self.create_text_message(
+                        "ℹ️ wan2.7-i2v 仅支持 720P/1080P，已自动回退为 1080P。"
+                    )
+                    resolution = "1080P"
+                if resolution:
+                    params["resolution"] = resolution
+                params["duration"] = 5
+                if tool_parameters.get("prompt_extend") is not None:
+                    params["prompt_extend"] = tool_parameters.get("prompt_extend")
+                if tool_parameters.get("watermark") is not None:
+                    params["watermark"] = tool_parameters.get("watermark")
+                if tool_parameters.get("seed") is not None:
+                    try:
+                        params["seed"] = int(tool_parameters.get("seed"))
+                    except (TypeError, ValueError):
+                        pass
 
-            if is_wan27_i2v:
+            if is_wan3:
+                api_url, wan3_error = build_wan3_api_url(self.runtime.credentials)
+                if wan3_error:
+                    yield self.create_text_message(wan3_error)
+                    return
+            elif is_wan27_i2v:
                 api_url = (
                     "https://dashscope.aliyuncs.com/api/v1/services/aigc/"
                     "video-generation/video-synthesis"
@@ -145,6 +189,10 @@ class WanFirstEndImage2VideoTool(Tool):
             }
 
             debug_payload = json.loads(json.dumps(payload))
+            if is_wan3 and "media" in debug_payload.get("input", {}):
+                debug_payload["input"]["media"] = mask_wan3_media_for_debug(
+                    debug_payload["input"]["media"]
+                )
             if "first_frame_url" in debug_payload.get("input", {}):
                 if len(debug_payload["input"]["first_frame_url"]) > 200:
                     debug_payload["input"]["first_frame_url"] = "data:image/...[Base64 Hidden]"

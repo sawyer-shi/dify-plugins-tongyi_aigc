@@ -4,12 +4,17 @@
 
 ## 版本信息
 
-- **当前版本**: v0.0.4
-- **发布日期**: 2026-07-05
+- **当前版本**: v0.0.5
+- **发布日期**: 2026-09-20
 - **兼容性**: Dify 插件框架
 - **Python 版本**: 3.12
 
 ### 版本历史
+- **v0.0.5** (2026-09-20):
+  - 新增 **万相wan3.0**（wan3.0-video / wan3.0-video-prime）全能视频生成模型支持
+  - wan3.0 能力：文生视频、首帧/首尾帧生视频、全模态参考生视频（图/视频/音频自由组合）、文件生视频、网页生视频、视频编辑、视频延长（最长30秒、30fps）
+  - wan3.0 使用百炼业务空间专属 MaaS 端点：新增可选 `workspace_id`（业务空间ID）+ `region`（地域）凭据，地域需与 API Key 一致
+  - 扩展工具：文生视频、图生视频、首尾帧图生视频、参考生视频（新增 file_url/link_url 参数）、视频续写、视频查询（自动回退 MaaS 端点）
 - **v0.0.4** (2026-07-05):
   - 新增 **HappyHorse 1.1** 模型应用于所有 HappyHorse 视频生成工具
   - 默认模型更新为 happyhorse-1.1 系列
@@ -41,9 +46,10 @@
 <img width="326" height="1141" alt="cn" src="https://github.com/user-attachments/assets/4f410524-c1f0-4146-b8b0-fe8f63e0ef64" /><img width="291" height="1210" alt="EN" src="https://github.com/user-attachments/assets/fe507baa-51d3-457b-9f38-affd8a9f573a" />
 
 - **多种生成模式**: 文生图、文生视频、图生图、图生视频、图像翻译
-- **最新 AI 模型**: 支持图像生成使用 wan2.7、qwen-image2.0、Z-image、wan2.6、wan2.5、wan2.2；视频生成使用 wan2.7-t2v、wan2.6-t2v、wan2.5-t2v-preview、wan2.2-t2v-plus
+- **最新 AI 模型**: 支持 wan3.0、wan2.7、qwen-image2.0、Z-image、wan2.6、wan2.5、wan2.2 等图像与视频模型
+- **万相3.0全能视频**: 文生视频、首尾帧、参考生视频（图/视频/音频）、文件/网页生视频、视频编辑与延长，最长30秒、30fps
 - **灵活的图像尺寸**: 多种宽高比，从 1:1 到 21:9，支持多种分辨率
-- **视频生成**: 创建可自定义时长（2-15秒）的视频，支持同步音频生成
+- **视频生成**: 创建可自定义时长的视频（wan3.0 最长30秒），支持同步音频生成
 - **图像翻译**: AI 驱动的 OCR 和翻译功能（支持14+种语言）
 - **首尾帧视频**: 从首帧和尾帧图像生成视频
 - **参考视频**: 基于参考视频风格生成视频
@@ -128,23 +134,25 @@ AI 驱动的 OCR 和翻译功能，翻译图像中的文字。
 
 #### 文生视频 (wan_text_2_video)
 使用万相模型根据文本描述生成视频。
-- **支持模型**: wan2.7-t2v, wan2.6-t2v, wan2.5-t2v-preview, wan2.2-t2v-plus, wanx2.1-t2v-turbo, wanx2.1-t2v-plus
+- **支持模型**: wan3.0-video, wan3.0-video-prime, wan2.7-t2v, wan2.6-t2v, wan2.5-t2v-preview, wan2.2-t2v-plus, wanx2.1-t2v-turbo, wanx2.1-t2v-plus
 - **功能特性**:
-  - 时长：2-15 秒（因模型而异）
-  - 分辨率控制：wan2.7 使用 `resolution + ratio`，wan2.6 及更早模型使用 `size`
+  - wan3.0：提示词最长20000字符、时长2-30秒（或-1智能时长）、480P/720P/1080P、自适应宽高比、30fps输出（需配置 workspace_id + region 凭据）
+  - 时长：wan2.x 为 2-15 秒（因模型而异）；wan3.0 最长30秒
+  - 分辨率控制：wan3.0/wan2.7 使用 `resolution + ratio`，wan2.6 及更早模型使用 `size`
   - 同步音频生成
   - 提示词智能改写
   - 单镜头/多镜头支持（wan2.6 用 `shot_type`，wan2.7 通过 prompt 描述）
-  - 自定义音频 URL
-  - 反向提示词支持
+  - 自定义音频 URL（wan2.x）
+  - 反向提示词支持（wan2.x）
 
 #### 图生视频 (wan_first_image_2_video)
 根据单张图像和文本描述生成视频。
-- **支持模型**: wan2.7-i2v, wan2.6-i2v, wan2.5-i2v-preview, wan2.2-i2v-flash, wan2.2-i2v-plus, wanx2.1-i2v-turbo, wanx2.1-i2v-plus
+- **支持模型**: wan3.0-video, wan3.0-video-prime, wan2.7-i2v, wan2.6-i2v, wan2.5-i2v-preview, wan2.2-i2v-flash, wan2.2-i2v-plus, wanx2.1-i2v-turbo, wanx2.1-i2v-plus
 - **功能特性**:
   - wan2.7-i2v 支持多模态输入：首帧、首尾帧、视频续写
+  - wan3.0：支持首帧/首尾帧模式（这些模式不支持音频）及基于参考视频的续写
   - 早期模型支持单图首帧输入
-  - 时长：2-15 秒（因模型而异）
+  - 时长：wan2.x 为 2-15 秒；wan3.0 最长30秒（或-1智能时长）
   - 分辨率：480P、720P、1080P
   - 同步音频生成
   - 视频特效模板
@@ -153,32 +161,33 @@ AI 驱动的 OCR 和翻译功能，翻译图像中的文字。
 
 #### 首尾帧图生视频 (wan_first_end_image_2_video)
 根据首帧和尾帧图像生成视频。
-- **支持模型**: wan2.2-kf2v-flash
+- **支持模型**: wan3.0-video, wan3.0-video-prime, wan2.7-i2v, wan2.2-kf2v-flash
 - **功能特性**:
   - 首帧和尾帧输入
   - 平滑过渡生成
   - 分辨率：480P、720P、1080P
-  - 视频特效模板
+  - 视频特效模板（wan2.x）
   - 提示词智能改写
 
 #### 参考视频 (wan_reference_video)
-基于参考视频风格生成视频。
-- **支持模型**: wan2.7-r2v, wan2.6-r2v, wan2.6-r2v-flash
+基于参考素材生成视频。
+- **支持模型**: wan3.0-video, wan3.0-video-prime, wan2.7-r2v, wan2.6-r2v, wan2.6-r2v-flash
 - **功能特性**:
-  - 多模态参考输入（图片/视频，最多5个）
+  - wan3.0 全模态参考模式：参考图（≤10张）/视频（≤5段）/音频（≤5段）自由组合，支持文件生视频与网页生视频（file_url / link_url），参考音色映射为参考音频，提示词最长20000字符并可按顺序指代素材（图1/视频1/音频1），同时覆盖视频编辑与视频延长场景
+  - wan2.7 支持多模态参考输入（图片/视频，最多5个）
   - 支持首帧图与参考音色（wan2.7-r2v）
-  - 时长：2-10 秒（wan2.7 无参考视频时可到15秒）
-  - 分辨率：720P 或 1080P（多种宽高比）
+  - 时长：wan2.6 为 2-10 秒（wan2.7 无参考视频时可到15秒）；wan3.0 最长30秒（或-1智能时长）
+  - 分辨率：wan3.0 支持 480P/720P/1080P 与自适应宽高比；wan2.7 为 720P/1080P
   - 同步音频生成（仅 wan2.6-r2v-flash 支持）
-  - 单镜头/多镜头支持
-  - 提示词智能改写
+  - 单镜头/多镜头支持（wan2.x）
+  - 提示词智能改写（wan3.0 传入文件/网页时强制开启）
 
 #### 视频续写 (wan_video_continue)
 基于首段视频续写后续内容。
-- **支持模型**: wan2.7-i2v
+- **支持模型**: wan3.0-video, wan3.0-video-prime, wan2.7-i2v
 - **功能特性**:
-  - 支持 `first_clip` 和 `first_clip + last_frame`
-  - 时长 2-15 秒，分辨率 720P/1080P
+  - wan2.7 支持 `first_clip` 和 `first_clip + last_frame`；wan3.0 使用参考视频+延长意图提示词（自适应宽高比，尾帧作为参考图）
+  - 时长：wan2.7 为 2-15 秒；wan3.0 最长30秒（或-1智能时长）
   - 提示词智能改写和水印控制
 
 #### 视频结果查询 (wan_video_query)
@@ -187,6 +196,7 @@ AI 驱动的 OCR 和翻译功能，翻译图像中的文字。
   - 实时任务状态
   - 视频下载 URL 获取
   - 可选自动下载视频
+  - 任务在 DashScope 端点不存在时自动回退万相3.0 MaaS 端点查询（需配置 workspace_id + region 凭据）
 
 #### 图片翻译结果查询 (qwen_image_translate_query)
 查询图片翻译任务状态和结果。
@@ -223,7 +233,9 @@ AI 驱动的 OCR 和翻译功能，翻译图像中的文字。
    ```
 
 2. 在插件设置中配置阿里云 API 凭证：
-   - **API Key**: 您的阿里云 DashScope API 密钥
+   - **API Key**: 您的阿里云 DashScope API 密钥（secret-input 类型，由 Dify 加密存储，绝不记录日志）
+   - **业务空间ID**（可选）：百炼业务空间ID，使用 wan3.0 模型时必填
+   - **地域**（可选）：百炼业务空间所在地域（默认 cn-beijing），使用 wan3.0 时需与 API Key 同地域
 
 3. 在您的 Dify 环境中安装插件
 

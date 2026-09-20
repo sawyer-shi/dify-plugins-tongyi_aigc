@@ -6,9 +6,9 @@ identity:
     zh_Hans: "Wan-视频续写"
 description:
   human:
-    en_US: "Continue a video from the first clip using wan2.7-i2v"
-    zh_Hans: "基于首段视频进行续写（wan2.7-i2v）"
-  llm: "Continue a video using wan2.7-i2v with first_clip or first_clip+last_frame media combinations."
+    en_US: "Continue a video from the first clip using wan3.0 or wan2.7-i2v"
+    zh_Hans: "基于首段视频进行续写（wan3.0 或 wan2.7-i2v）"
+  llm: "Continue a video using wan3.0 (reference_video with extension-intent prompt, ratio forced adaptive) or wan2.7-i2v (first_clip / first_clip+last_frame)."
 parameters:
   - name: model
     type: select
@@ -17,12 +17,20 @@ parameters:
       en_US: "Model"
       zh_Hans: "模型"
     human_description:
-      en_US: "Model for video continuation (wan2.7-i2v only)"
-      zh_Hans: "用于视频续写的模型（仅支持 wan2.7-i2v）"
+      en_US: "Model for video continuation (wan3.0 or wan2.7-i2v)"
+      zh_Hans: "用于视频续写的模型（wan3.0 或 wan2.7-i2v）"
     llm_description: "Model for video continuation"
     form: form
     default: "wan2.7-i2v"
     options:
+      - value: "wan3.0-video-prime"
+        label:
+          en_US: "Wanxiang 3.0 Video Prime (Fast)"
+          zh_Hans: "万相3.0视频生成高速版"
+      - value: "wan3.0-video"
+        label:
+          en_US: "Wanxiang 3.0 Video (Standard)"
+          zh_Hans: "万相3.0视频生成标准版"
       - value: "wan2.7-i2v"
         label:
           en_US: "Wanxiang 2.7 Image to Video"
@@ -100,12 +108,16 @@ parameters:
       en_US: "Resolution"
       zh_Hans: "分辨率"
     human_description:
-      en_US: "Output resolution: 720P or 1080P"
-      zh_Hans: "输出分辨率：720P 或 1080P"
+      en_US: "Output resolution: wan3.0 supports 480P/720P/1080P; wan2.7-i2v supports 720P or 1080P"
+      zh_Hans: "输出分辨率：wan3.0 支持 480P/720P/1080P；wan2.7-i2v 支持 720P 或 1080P"
     llm_description: "Output resolution for video continuation"
     form: form
     default: "1080P"
     options:
+      - value: "480P"
+        label:
+          en_US: "480P (wan3.0 only)"
+          zh_Hans: "480P（仅wan3.0）"
       - value: "720P"
         label:
           en_US: "720P"
@@ -121,13 +133,13 @@ parameters:
       en_US: "Duration (seconds)"
       zh_Hans: "时长(秒)"
     human_description:
-      en_US: "Total output duration in seconds (2-15)"
-      zh_Hans: "输出总时长（秒，2-15）"
-    llm_description: "Total output duration in seconds"
+      en_US: "Output duration in seconds. wan3.0: [2, 30] or -1 for smart duration (input+output total ≤ 30s); wan2.7-i2v: 2-15."
+      zh_Hans: "输出时长（秒）。wan3.0：[2, 30]或-1智能时长（输入+输出总时长≤30秒）；wan2.7-i2v：2-15。"
+    llm_description: "Output duration in seconds"
     form: form
     default: 5
-    min: 2
-    max: 15
+    min: -1
+    max: 30
   - name: prompt_extend
     type: boolean
     required: false

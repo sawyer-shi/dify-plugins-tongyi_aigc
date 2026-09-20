@@ -12,6 +12,14 @@ from dify_plugin import Tool
 from dify_plugin.entities.tool import ToolInvokeMessage
 from PIL import Image
 
+from tools._wan3 import (
+    build_wan3_api_url,
+    build_wan3_parameters,
+    is_wan3_model,
+    mask_wan3_media_for_debug,
+    validate_wan3_media,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -29,14 +37,21 @@ class WanVideoContinueTool(Tool):
                 return
 
             model = tool_parameters.get("model", "wan2.7-i2v").strip()
-            if not model.startswith("wan2.7-i2v"):
+            is_wan3 = is_wan3_model(model)
+            if not is_wan3 and not model.startswith("wan2.7-i2v"):
                 yield self.create_text_message("ℹ️ 视频续写仅支持 wan2.7-i2v，已自动回退为 wan2.7-i2v。")
                 model = "wan2.7-i2v"
 
-            api_url = (
-                "https://dashscope.aliyuncs.com/api/v1/services/aigc/"
-                "video-generation/video-synthesis"
-            )
+            if is_wan3:
+                api_url, wan3_error = build_wan3_api_url(self.runtime.credentials)
+                if wan3_error:
+                    yield self.create_text_message(wan3_error)
+                    return
+            else:
+                api_url = (
+                    "https://dashscope.aliyuncs.com/api/v1/services/aigc/"
+                    "video-generation/video-synthesis"
+                )
 
             first_clip_input = self._pick_first_file(tool_parameters.get("first_clip_input"))
             first_clip_url = tool_parameters.get("first_clip_url", "")
@@ -53,9 +68,21 @@ class WanVideoContinueTool(Tool):
                 last_frame_input if last_frame_input else last_frame_url
             )
 
-            media: list[dict[str, str]] = [{"type": "first_clip", "url": processed_first_clip}]
-            if processed_last_frame:
-                media.append({"type": "last_frame", "url": processed_last_frame})
+            media: list[dict[str, str]]
+            if is_wan3:
+                media = [{"type": "reference_video", "url": processed_first_clip}]
+                if processed_last_frame:
+                    media.append(
+                        {"type": "reference_image", "url": processed_last_frame}
+                    )
+                validation_error = validate_wan3_media(media)
+                if validation_error:
+                    yield self.create_text_message(validation_error)
+                    return
+            else:
+                media = [{"type": "first_clip", "url": processed_first_clip}]
+                if processed_last_frame:
+                    media.append({"type": "last_frame", "url": processed_last_frame})
 
             payload: dict[str, Any] = {
                 "model": model,
@@ -67,52 +94,61 @@ class WanVideoContinueTool(Tool):
 
             prompt = tool_parameters.get("prompt", "").strip()
             if prompt:
-                payload["input"]["prompt"] = prompt[:5000]
+                payload["input"]["prompt"] = prompt[:20000 if is_wan3 else 5000]
 
             negative_prompt = tool_parameters.get("negative_prompt", "").strip()
             if negative_prompt:
-                payload["input"]["negative_prompt"] = negative_prompt[:500]
+                if is_wan3:
+                    yield self.create_text_message(
+                        "ℹ️ wan3.0 不支持 negative_prompt，已忽略。"
+                    )
+                else:
+                    payload["input"]["negative_prompt"] = negative_prompt[:500]
 
             params = payload["parameters"]
-            resolution = tool_parameters.get("resolution", "1080P").strip().upper()
-            if resolution not in {"720P", "1080P"}:
-                yield self.create_text_message("ℹ️ resolution 仅支持 720P/1080P，已自动回退为 1080P。")
-                resolution = "1080P"
-            params["resolution"] = resolution
-
-            duration = tool_parameters.get("duration", 5)
-            try:
-                duration_value = int(duration)
-            except (TypeError, ValueError):
-                duration_value = 5
-            if duration_value < 2:
-                duration_value = 2
-            if duration_value > 15:
-                duration_value = 15
-            params["duration"] = duration_value
-
-            if tool_parameters.get("prompt_extend") is not None:
-                params["prompt_extend"] = tool_parameters.get("prompt_extend")
+            if is_wan3:
+                params.update(build_wan3_parameters(tool_parameters))
+                params["ratio"] = "adaptive"
             else:
-                params["prompt_extend"] = True
+                resolution = tool_parameters.get("resolution", "1080P").strip().upper()
+                if resolution not in {"720P", "1080P"}:
+                    yield self.create_text_message("ℹ️ resolution 仅支持 720P/1080P，已自动回退为 1080P。")
+                    resolution = "1080P"
+                params["resolution"] = resolution
 
-            if tool_parameters.get("watermark") is not None:
-                params["watermark"] = tool_parameters.get("watermark")
-            else:
-                params["watermark"] = False
-
-            seed = tool_parameters.get("seed")
-            if seed is not None and str(seed).strip() != "":
+                duration = tool_parameters.get("duration", 5)
                 try:
-                    seed_value = int(seed)
-                    if 0 <= seed_value <= 2147483647:
-                        params["seed"] = seed_value
-                    else:
-                        yield self.create_text_message(
-                            "ℹ️ seed 超出范围 [0, 2147483647]，已忽略该参数。"
-                        )
+                    duration_value = int(duration)
                 except (TypeError, ValueError):
-                    yield self.create_text_message("ℹ️ seed 不是有效整数，已忽略该参数。")
+                    duration_value = 5
+                if duration_value < 2:
+                    duration_value = 2
+                if duration_value > 15:
+                    duration_value = 15
+                params["duration"] = duration_value
+
+                if tool_parameters.get("prompt_extend") is not None:
+                    params["prompt_extend"] = tool_parameters.get("prompt_extend")
+                else:
+                    params["prompt_extend"] = True
+
+                if tool_parameters.get("watermark") is not None:
+                    params["watermark"] = tool_parameters.get("watermark")
+                else:
+                    params["watermark"] = False
+
+                seed = tool_parameters.get("seed")
+                if seed is not None and str(seed).strip() != "":
+                    try:
+                        seed_value = int(seed)
+                        if 0 <= seed_value <= 2147483647:
+                            params["seed"] = seed_value
+                        else:
+                            yield self.create_text_message(
+                                "ℹ️ seed 超出范围 [0, 2147483647]，已忽略该参数。"
+                            )
+                    except (TypeError, ValueError):
+                        yield self.create_text_message("ℹ️ seed 不是有效整数，已忽略该参数。")
 
             headers = {
                 "Authorization": f"Bearer {api_key}",
@@ -121,6 +157,11 @@ class WanVideoContinueTool(Tool):
             }
 
             debug_payload = json.loads(json.dumps(payload))
+            if is_wan3:
+                if "media" in debug_payload.get("input", {}):
+                    debug_payload["input"]["media"] = mask_wan3_media_for_debug(
+                        debug_payload["input"]["media"]
+                    )
             for media_item in debug_payload.get("input", {}).get("media", []):
                 media_url = media_item.get("url", "")
                 if isinstance(media_url, str) and len(media_url) > 200:

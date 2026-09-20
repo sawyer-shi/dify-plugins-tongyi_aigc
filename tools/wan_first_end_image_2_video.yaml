@@ -23,6 +23,14 @@ parameters:
     form: form
     default: "wan2.2-kf2v-flash"
     options:
+      - value: "wan3.0-video-prime"
+        label:
+          en_US: "Wanxiang 3.0 Video Prime (Fast)"
+          zh_Hans: "万相3.0视频生成高速版"
+      - value: "wan3.0-video"
+        label:
+          en_US: "Wanxiang 3.0 Video (Standard)"
+          zh_Hans: "万相3.0视频生成标准版"
       - value: "wan2.7-i2v"
         label:
           en_US: "Wanxiang 2.7 Image to Video"
@@ -82,8 +90,8 @@ parameters:
       en_US: "Audio URL"
       zh_Hans: "音频URL"
     human_description:
-      en_US: "Optional audio URL, mainly for wan2.7-i2v first+last+audio mode"
-      zh_Hans: "可选音频URL，主要用于 wan2.7-i2v 的首尾帧+音频模式"
+      en_US: "Optional audio URL, mainly for wan2.7-i2v first+last+audio mode. Ignored by wan3.0 (use reference mode instead)."
+      zh_Hans: "可选音频URL，主要用于 wan2.7-i2v 的首尾帧+音频模式。wan3.0 不支持（请使用参考生视频模式）。"
     llm_description: "Optional audio URL"
     form: llm
   - name: template
@@ -105,16 +113,16 @@ parameters:
       en_US: "Resolution"
       zh_Hans: "分辨率"
     human_description:
-      en_US: "Video resolution quality"
-      zh_Hans: "视频分辨率质量"
+      en_US: "Video resolution quality. wan3.0 supports 480P/720P/1080P; wan2.7-i2v supports 720P/1080P only."
+      zh_Hans: "视频分辨率质量。wan3.0 支持 480P/720P/1080P；wan2.7-i2v 仅支持 720P/1080P。"
     llm_description: "Video resolution quality"
     form: form
     default: "720P"
     options:
       - value: "480P"
         label:
-          en_US: "480P"
-          zh_Hans: "480P"
+          en_US: "480P (wan3.0 only)"
+          zh_Hans: "480P（仅wan3.0）"
       - value: "720P"
         label:
           en_US: "720P"
@@ -123,6 +131,59 @@ parameters:
         label:
           en_US: "1080P"
           zh_Hans: "1080P"
+  - name: ratio
+    type: select
+    required: false
+    label:
+      en_US: "Aspect Ratio"
+      zh_Hans: "宽高比"
+    human_description:
+      en_US: "Aspect ratio for wan3.0. 'adaptive' is recommended for first+last frame mode."
+      zh_Hans: "wan3.0 的宽高比。首尾帧模式建议使用 adaptive（自适应）。"
+    llm_description: "Aspect ratio for wan3.0 first/last frame video"
+    form: form
+    default: "adaptive"
+    options:
+      - value: "adaptive"
+        label:
+          en_US: "Adaptive"
+          zh_Hans: "自适应"
+      - value: "21:9"
+        label:
+          en_US: "21:9"
+          zh_Hans: "21:9"
+      - value: "16:9"
+        label:
+          en_US: "16:9"
+          zh_Hans: "16:9"
+      - value: "9:16"
+        label:
+          en_US: "9:16"
+          zh_Hans: "9:16"
+      - value: "1:1"
+        label:
+          en_US: "1:1"
+          zh_Hans: "1:1"
+      - value: "4:3"
+        label:
+          en_US: "4:3"
+          zh_Hans: "4:3"
+      - value: "3:4"
+        label:
+          en_US: "3:4"
+          zh_Hans: "3:4"
+  - name: duration
+    type: string
+    required: false
+    label:
+      en_US: "Duration (seconds)"
+      zh_Hans: "时长(秒)"
+    human_description:
+      en_US: "Duration in seconds, wan3.0 only. Integer between [2, 30], or -1 for smart duration, default 5. Ignored by wan2.x models."
+      zh_Hans: "生成视频时长（秒），仅 wan3.0 生效。取值为[2, 30]之间的整数，传-1为智能时长，默认值为5。wan2.x 模型忽略此参数。"
+    llm_description: "Duration of the generated video in seconds (wan3.0 only)"
+    form: form
+    default: "5"
   - name: prompt_extend
     type: boolean
     required: false

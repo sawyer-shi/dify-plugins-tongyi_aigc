@@ -5,14 +5,14 @@ identity:
     en_US: "TongYi AIGC"
     zh_Hans: "通义AIGC"
   description:
-    en_US: 'TongYi AIGC: Supports full-featured image and video generation using the latest Alibaba Tongyi models (HappyHorse1.1, wan2.7, qwen-image2.0, Z-image, wan2.6,wan2.5, wan2.2, and wanx2.1).'
-    zh_Hans: '通义AIGC：支持全套图片+视频的生成、编辑等操作，使用最新的阿里通义模型(HappyHorse1.1、wan2.7、qwen-image2.0、Z-Image以及wan2.6、wan2.5、wan2.2和wanx2.1)。'
+    en_US: 'TongYi AIGC: Supports full-featured image and video generation using the latest Alibaba Tongyi models (wan3.0, HappyHorse1.1, wan2.7, qwen-image2.0, Z-image, wan2.6,wan2.5, wan2.2, and wanx2.1).'
+    zh_Hans: '通义AIGC：支持全套图片+视频的生成、编辑等操作，使用最新的阿里通义模型(万相wan3.0、HappyHorse1.1、wan2.7、qwen-image2.0、Z-Image以及wan2.6、wan2.5、wan2.2和wanx2.1)。'
   icon: "icon.svg"
 credentials_for_provider:
   api_key:
     help:
-      en_US: Get your Tongyi API key from Alibaba Cloud DashScope and ensure the required models are enabled.
-      zh_Hans: 从阿里云DashScope获取API Key，并确保已开通相关模型。
+      en_US: Get your Tongyi API key from Alibaba Cloud DashScope and ensure the required models are enabled. Must be in the same region as your workspace when using wan3.0.
+      zh_Hans: 从阿里云DashScope获取API Key，并确保已开通相关模型。使用 wan3.0 时需与业务空间同地域。
     label:
       en_US: Tongyi API Key
       zh_Hans: Tongyi API Key
@@ -22,6 +22,57 @@ credentials_for_provider:
     required: true
     type: secret-input
     url: https://dashscope.console.aliyun.com/apiKey
+  workspace_id:
+    help:
+      en_US: Business space ID (WorkspaceId) of Alibaba Cloud Bailian. Required by wan3.0 models (the wan3.0 endpoint is workspace-bound).
+      zh_Hans: 阿里云百炼业务空间ID（WorkspaceId）。使用 wan3.0 模型时必填（wan3.0 接口绑定业务空间）。
+    label:
+      en_US: Workspace ID (wan3.0)
+      zh_Hans: 业务空间ID（wan3.0）
+    placeholder:
+      en_US: Please input your Bailian Workspace ID (optional for wan2.x)
+      zh_Hans: 请输入百炼业务空间ID（wan2.x 模型可不填）
+    required: false
+    type: text-input
+    url: https://help.aliyun.com/zh/model-studio/obtain-the-app-id-and-workspace-id
+  region:
+    help:
+      en_US: Region of your Bailian workspace. Model, endpoint URL and API key must belong to the same region. Default cn-beijing.
+      zh_Hans: 百炼业务空间所在地域。模型、Endpoint URL 和 API Key 需属于同一地域。默认 cn-beijing。
+    label:
+      en_US: Region (wan3.0)
+      zh_Hans: "地域 (wan3.0)"
+    placeholder:
+      en_US: Select the region of your workspace
+      zh_Hans: 请选择业务空间所在地域
+    required: false
+    type: select
+    default: cn-beijing
+    options:
+      - value: cn-beijing
+        label:
+          en_US: "China (Beijing)"
+          zh_Hans: "中国（北京）"
+      - value: cn-hongkong
+        label:
+          en_US: "China (Hong Kong)"
+          zh_Hans: "中国（香港）"
+      - value: ap-southeast-1
+        label:
+          en_US: "Singapore"
+          zh_Hans: "新加坡"
+      - value: ap-northeast-1
+        label:
+          en_US: "Japan (Tokyo)"
+          zh_Hans: "日本（东京）"
+      - value: eu-central-1
+        label:
+          en_US: "Germany (Frankfurt)"
+          zh_Hans: "德国（法兰克福）"
+      - value: us-east-1
+        label:
+          en_US: "US (Virginia)"
+          zh_Hans: "美国（弗吉尼亚）"
 tools:
   - tools/z_image_text_2_image.yaml
   - tools/qwen_text_2_image.yaml

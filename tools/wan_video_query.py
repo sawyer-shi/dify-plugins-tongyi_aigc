@@ -9,6 +9,8 @@ import requests
 from dify_plugin import Tool
 from dify_plugin.entities.tool import ToolInvokeMessage
 
+from tools._wan3 import build_wan3_api_url
+
 logger = logging.getLogger(__name__)
 
 
@@ -50,17 +52,43 @@ class WanVideoQueryTool(Tool):
                 yield self.create_text_message(f"❌ 请求失败: {str(e)}")
                 return
 
-            if response.status_code != 200:
-                yield self.create_text_message(f"❌ API 响应状态码: {response.status_code}")
-                if response.text:
-                    yield self.create_text_message(f"🔧 响应内容: {response.text[:500]}")
-                return
-
             try:
-                result_data = response.json()
+                result_data = (
+                    response.json() if response.status_code == 200 else {}
+                )
             except json.JSONDecodeError as e:
                 logger.error("Failed to parse JSON: %s - %s", str(e), response.text[:300])
                 yield self.create_text_message("❌ API 响应解析失败（非JSON）")
+                return
+
+            task_status = result_data.get("output", {}).get("task_status")
+            if task_status == "UNKNOWN":
+                maas_url, maas_error = build_wan3_api_url(
+                    self.runtime.credentials, task_id=task_id
+                )
+                if not maas_error:
+                    yield self.create_text_message(
+                        "ℹ️ DashScope端点未找到该任务，正在尝试万相3.0 MaaS端点查询..."
+                    )
+                    try:
+                        maas_response = requests.get(maas_url, headers=headers, timeout=60)
+                    except requests.exceptions.RequestException:
+                        maas_response = None
+                    if maas_response is not None and maas_response.status_code == 200:
+                        try:
+                            maas_data = maas_response.json()
+                        except json.JSONDecodeError:
+                            maas_data = {}
+                        if maas_data.get("output", {}).get("task_status") not in (
+                            None,
+                            "UNKNOWN",
+                        ):
+                            result_data = maas_data
+
+            if response.status_code != 200 and result_data == {}:
+                yield self.create_text_message(f"❌ API 响应状态码: {response.status_code}")
+                if response.text:
+                    yield self.create_text_message(f"🔧 响应内容: {response.text[:500]}")
                 return
 
             yield self.create_text_message(self._format_response_text(result_data))
@@ -123,6 +151,16 @@ class WanVideoQueryTool(Tool):
         video_count = usage.get("video_count", 0)
         sr = usage.get("SR", 0)
         size = usage.get("size", "")
+        ratio = usage.get("ratio", "")
+        fps = usage.get("fps", "")
+
+        if size:
+            resolution_line = f"{sr}P ({size})"
+        elif ratio:
+            resolution_line = f"{sr}P ({ratio})"
+        else:
+            resolution_line = f"{sr}P"
+        fps_line = f"\n   • 帧率: {fps}fps" if fps else ""
 
         if task_status == "SUCCEEDED":
             response_text = f"""
@@ -139,7 +177,7 @@ class WanVideoQueryTool(Tool):
    • 视频链接: {video_url}
    • 视频时长: {output_video_duration}s
    • 视频数量: {video_count}
-   • 分辨率: {sr}P ({size})
+   • 分辨率: {resolution_line}{fps_line}
 
 📝 原始提示词:
    {orig_prompt}
