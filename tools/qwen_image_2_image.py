@@ -14,6 +14,11 @@ from PIL import Image
 
 logger = logging.getLogger(__name__)
 
+QWEN_IMAGE_3_SERIES_MODELS = {
+    "qwen-image-3.0",
+    "qwen-image-3.0-pro",
+}
+
 QWEN_IMAGE_2_SERIES_MODELS = {
     "qwen-image-2.0",
     "qwen-image-2.0-2026-03-03",
@@ -58,8 +63,11 @@ class QwenImage2ImageTool(Tool):
                 yield self.create_text_message(msg)
                 return
 
-            if len(prompt) > 800:
-                prompt = prompt[:800]
+            model = tool_parameters.get("model", "qwen-image-2.0-pro")
+            is_qwen3 = model in QWEN_IMAGE_3_SERIES_MODELS
+            prompt_limit = 4500 if is_qwen3 else 800
+            if len(prompt) > prompt_limit:
+                prompt = prompt[:prompt_limit]
 
             images = tool_parameters.get("images", [])
             if not images or not isinstance(images, list):
@@ -73,7 +81,6 @@ class QwenImage2ImageTool(Tool):
                 yield self.create_text_message(msg)
                 return
 
-            model = tool_parameters.get("model", "qwen-image-2.0-pro")
             negative_prompt = tool_parameters.get("negative_prompt", "")
             if negative_prompt:
                 negative_prompt = negative_prompt[:500]
@@ -83,8 +90,10 @@ class QwenImage2ImageTool(Tool):
             seed = tool_parameters.get("seed")
             n = tool_parameters.get("n")
 
-            if size and not self._is_size_valid_for_model(model, size):
-                if model in QWEN_IMAGE_2_SERIES_MODELS:
+            if size and size != "auto" and not self._is_size_valid_for_model(model, size):
+                if is_qwen3:
+                    msg = "❌ qwen-image-3.0系列size总像素需在512*512到2048*2048之间，宽高比1:8到8:1"
+                elif model in QWEN_IMAGE_2_SERIES_MODELS:
                     msg = "❌ qwen-image-2.0系列size总像素需在512*512到2048*2048之间"
                 elif model in QWEN_IMAGE_EDIT_MAX_PLUS_MODELS:
                     msg = "❌ qwen-image-edit-max/plus系列size宽高均需在512到2048之间"
@@ -137,10 +146,30 @@ class QwenImage2ImageTool(Tool):
                     payload["parameters"]["n"] = n_value
             if negative_prompt:
                 payload["parameters"]["negative_prompt"] = negative_prompt
-            if size and model != "qwen-image-edit":
-                payload["parameters"]["size"] = size
-            if prompt_extend is not None and model != "qwen-image-edit":
-                payload["parameters"]["prompt_extend"] = bool(prompt_extend)
+            if is_qwen3:
+                if size and size != "auto":
+                    payload["parameters"]["size"] = size
+                prompt_extend_mode = str(
+                    tool_parameters.get("prompt_extend_mode", "direct")
+                ).strip()
+                if prompt_extend_mode not in {"direct", "agent"}:
+                    prompt_extend_mode = "direct"
+                if prompt_extend_mode == "agent":
+                    yield self.create_text_message(
+                        "ℹ️ qwen-image-3.0 图生图不支持 agent 改写模式，已自动回退为 direct。"
+                    )
+                    prompt_extend_mode = "direct"
+                payload["parameters"]["prompt_extend_mode"] = prompt_extend_mode
+                enable_thinking = tool_parameters.get("enable_thinking")
+                if enable_thinking is not None:
+                    payload["parameters"]["enable_thinking"] = bool(enable_thinking)
+                if prompt_extend is not None:
+                    payload["parameters"]["prompt_extend"] = bool(prompt_extend)
+            else:
+                if size and model != "qwen-image-edit":
+                    payload["parameters"]["size"] = size
+                if prompt_extend is not None and model != "qwen-image-edit":
+                    payload["parameters"]["prompt_extend"] = bool(prompt_extend)
             if watermark is not None:
                 payload["parameters"]["watermark"] = bool(watermark)
             if seed is not None:
@@ -306,6 +335,13 @@ class QwenImage2ImageTool(Tool):
 
         if width <= 0 or height <= 0:
             return False
+
+        if model in QWEN_IMAGE_3_SERIES_MODELS:
+            pixels = width * height
+            if not 512 * 512 <= pixels <= 2048 * 2048:
+                return False
+            ratio = width / height
+            return 1 / 8 <= ratio <= 8
 
         if model in QWEN_IMAGE_2_SERIES_MODELS:
             pixels = width * height

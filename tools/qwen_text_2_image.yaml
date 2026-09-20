@@ -17,8 +17,8 @@ parameters:
       en_US: Prompt
       zh_Hans: 提示词
     human_description:
-      en_US: "Text description of the image you want to generate"
-      zh_Hans: "您想要生成的图像的文本描述"
+      en_US: "Text description of the image you want to generate (qwen-image-3.0 supports long prompts up to 4500 chars)"
+      zh_Hans: "您想要生成的图像的文本描述（qwen-image-3.0 支持最长4500字符的详细描述）"
     llm_description: "Text description of the image to generate"
     form: llm
   - name: size
@@ -28,12 +28,16 @@ parameters:
       en_US: Image Size
       zh_Hans: 图像尺寸
     human_description:
-      en_US: "Size of the generated image"
-      zh_Hans: "生成图像的尺寸"
+      en_US: "Size of the generated image. 'auto' (qwen-image-3.0) lets the model recommend the resolution"
+      zh_Hans: "生成图像的尺寸。auto（仅qwen-image-3.0）由模型自动推荐分辨率"
     llm_description: "Size of the generated image"
     form: form
     default: "2048*2048"
     options:
+      - value: "auto"
+        label:
+          en_US: "Auto (3.0 only)"
+          zh_Hans: "自动（仅3.0）"
       - value: "2048*2048"
         label:
           en_US: "1:1 (2048*2048, 2.0 default)"
@@ -81,9 +85,9 @@ parameters:
       en_US: Image Count
       zh_Hans: 出图数量
     human_description:
-      en_US: "For qwen-image-2.0 series: 1-6 images. Other models are fixed to 1"
-      zh_Hans: "qwen-image-2.0系列支持1-6张，其他模型固定为1"
-    llm_description: "Image count. qwen-image-2.0 series supports 1-6; other models are fixed to 1"
+      en_US: "For qwen-image-3.0 and qwen-image-2.0 series: 1-6 images. Other models are fixed to 1"
+      zh_Hans: "qwen-image-3.0 和 qwen-image-2.0 系列支持1-6张，其他模型固定为1"
+    llm_description: "Image count. qwen-image-3.0 and qwen-image-2.0 series support 1-6; other models are fixed to 1"
     form: form
     default: 1
   - name: negative_prompt
@@ -108,6 +112,39 @@ parameters:
       zh_Hans: "启用提示词智能改写"
     llm_description: "Whether to enable prompt intelligent rewriting"
     form: form
+  - name: prompt_extend_mode
+    type: select
+    required: false
+    label:
+      en_US: Prompt Extend Mode (3.0)
+      zh_Hans: 提示词改写方式（3.0）
+    human_description:
+      en_US: "Prompt rewrite mode for qwen-image-3.0. direct: direct prompt enhancement (default). agent: agent-based enhancement with finer rewriting (T2I only)"
+      zh_Hans: "qwen-image-3.0 的提示词改写方式。direct：直接提示词增强（默认）；agent：智能体提示词增强，改写更精细（仅文生图支持）"
+    llm_description: "Prompt extend mode for qwen-image-3.0 (direct or agent)"
+    form: form
+    default: "direct"
+    options:
+      - value: "direct"
+        label:
+          en_US: "Direct (DPE)"
+          zh_Hans: "直接增强 (DPE)"
+      - value: "agent"
+        label:
+          en_US: "Agent (APE, T2I only)"
+          zh_Hans: "智能体增强 (APE, 仅文生图)"
+  - name: enable_thinking
+    type: boolean
+    required: false
+    label:
+      en_US: Enable Thinking (3.0)
+      zh_Hans: 思考模式（3.0）
+    human_description:
+      en_US: "Enable thinking mode for qwen-image-3.0 to enhance reasoning and image quality (default true, increases latency). Only effective when prompt_extend is on"
+      zh_Hans: "启用 qwen-image-3.0 思考模式以增强推理、提升出图质量（默认开启，会增加耗时）。仅在开启提示词智能改写时生效"
+    llm_description: "Enable thinking mode for qwen-image-3.0"
+    form: form
+    default: true
   - name: watermark
     type: boolean
     required: false
@@ -144,6 +181,14 @@ parameters:
     form: form
     default: "qwen-image-2.0-pro"
     options:
+      - value: "qwen-image-3.0-pro"
+        label:
+          en_US: "Qwen Image 3.0 Pro"
+          zh_Hans: "Qwen Image 3.0 Pro"
+      - value: "qwen-image-3.0"
+        label:
+          en_US: "Qwen Image 3.0"
+          zh_Hans: "Qwen Image 3.0"
       - value: "qwen-image-2.0-pro"
         label:
           en_US: "Qwen Image 2.0 Pro"

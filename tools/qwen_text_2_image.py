@@ -11,6 +11,11 @@ from dify_plugin.entities.tool import ToolInvokeMessage
 
 logger = logging.getLogger(__name__)
 
+QWEN_IMAGE_3_SERIES_MODELS = {
+    "qwen-image-3.0",
+    "qwen-image-3.0-pro",
+}
+
 QWEN_IMAGE_2_SERIES_MODELS = {
     "qwen-image-2.0",
     "qwen-image-2.0-2026-03-03",
@@ -55,10 +60,12 @@ class QwenText2ImageTool(Tool):
                 yield self.create_text_message(msg)
                 return
 
-            if len(prompt) > 800:
-                prompt = prompt[:800]
-
             model = tool_parameters.get("model", "qwen-image-2.0-pro")
+            is_qwen3 = model in QWEN_IMAGE_3_SERIES_MODELS
+            prompt_limit = 4500 if is_qwen3 else 800
+            if len(prompt) > prompt_limit:
+                prompt = prompt[:prompt_limit]
+
             negative_prompt = tool_parameters.get("negative_prompt", "")
             if negative_prompt:
                 negative_prompt = negative_prompt[:500]
@@ -68,20 +75,27 @@ class QwenText2ImageTool(Tool):
             seed = tool_parameters.get("seed")
             n = tool_parameters.get("n")
 
-            if not size:
-                size = "2048*2048" if model in QWEN_IMAGE_2_SERIES_MODELS else "1664*928"
-
-            if model in QWEN_IMAGE_2_SERIES_MODELS:
-                if not self._is_valid_qwen_image_2_size(size):
-                    msg = "❌ qwen-image-2.0系列的size总像素需在512*512到2048*2048之间"
+            if is_qwen3:
+                if size and size != "auto" and not self._is_valid_qwen_image_3_size(size):
+                    msg = "❌ qwen-image-3.0系列size总像素需在512*512到2048*2048之间，宽高比1:8到8:1"
                     logger.warning(msg)
                     yield self.create_text_message(msg)
                     return
-            elif size not in QWEN_IMAGE_LEGACY_SIZE_OPTIONS:
-                msg = "❌ 当前模型仅支持固定分辨率：1664*928/1472*1104/1328*1328/1104*1472/928*1664"
-                logger.warning(msg)
-                yield self.create_text_message(msg)
-                return
+            else:
+                if not size:
+                    size = "2048*2048" if model in QWEN_IMAGE_2_SERIES_MODELS else "1664*928"
+
+                if model in QWEN_IMAGE_2_SERIES_MODELS:
+                    if not self._is_valid_qwen_image_2_size(size):
+                        msg = "❌ qwen-image-2.0系列的size总像素需在512*512到2048*2048之间"
+                        logger.warning(msg)
+                        yield self.create_text_message(msg)
+                        return
+                elif size not in QWEN_IMAGE_LEGACY_SIZE_OPTIONS:
+                    msg = "❌ 当前模型仅支持固定分辨率：1664*928/1472*1104/1328*1328/1104*1472/928*1664"
+                    logger.warning(msg)
+                    yield self.create_text_message(msg)
+                    return
 
             yield self.create_text_message("🚀 文生图任务启动中...")
             yield self.create_text_message(f"🤖 使用模型: {model}")
@@ -113,14 +127,27 @@ class QwenText2ImageTool(Tool):
                 payload["parameters"]["prompt_extend"] = prompt_extend
             if watermark is not None:
                 payload["parameters"]["watermark"] = watermark
-            payload["parameters"]["size"] = size
+            if is_qwen3:
+                if size and size != "auto":
+                    payload["parameters"]["size"] = size
+                prompt_extend_mode = str(
+                    tool_parameters.get("prompt_extend_mode", "direct")
+                ).strip()
+                if prompt_extend_mode not in {"direct", "agent"}:
+                    prompt_extend_mode = "direct"
+                payload["parameters"]["prompt_extend_mode"] = prompt_extend_mode
+                enable_thinking = tool_parameters.get("enable_thinking")
+                if enable_thinking is not None:
+                    payload["parameters"]["enable_thinking"] = bool(enable_thinking)
+            else:
+                payload["parameters"]["size"] = size
             if n is not None:
                 try:
                     n_value = int(n)
                 except (TypeError, ValueError):
                     n_value = 1
 
-                if model in QWEN_IMAGE_2_SERIES_MODELS:
+                if model in QWEN_IMAGE_2_SERIES_MODELS or is_qwen3:
                     if n_value < 1:
                         n_value = 1
                     if n_value > 6:
@@ -228,3 +255,23 @@ class QwenText2ImageTool(Tool):
 
         pixels = width * height
         return 512 * 512 <= pixels <= 2048 * 2048
+
+    @staticmethod
+    def _is_valid_qwen_image_3_size(size: str) -> bool:
+        if not size or "*" not in size:
+            return False
+        try:
+            width_text, height_text = size.split("*", 1)
+            width = int(width_text)
+            height = int(height_text)
+        except (TypeError, ValueError):
+            return False
+
+        if width <= 0 or height <= 0:
+            return False
+
+        pixels = width * height
+        if not 512 * 512 <= pixels <= 2048 * 2048:
+            return False
+        ratio = width / height
+        return 1 / 8 <= ratio <= 8

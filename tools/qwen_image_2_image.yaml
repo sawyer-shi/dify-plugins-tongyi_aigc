@@ -17,8 +17,8 @@ parameters:
       en_US: Prompt
       zh_Hans: 提示词
     human_description:
-      en_US: "Text description of the image you want to generate"
-      zh_Hans: "您想要生成的图像的文本描述"
+      en_US: "Text description of the image you want to generate (qwen-image-3.0 supports long prompts up to 4500 chars)"
+      zh_Hans: "您想要生成的图像的文本描述（qwen-image-3.0 支持最长4500字符的详细描述）"
     llm_description: "Text description of the image to generate"
     form: llm
   - name: images
@@ -39,11 +39,15 @@ parameters:
       en_US: Image Size
       zh_Hans: 图像尺寸
     human_description:
-      en_US: "Image size. 2.0: total pixels in [512*512, 2048*2048]; edit-max/plus: width & height in [512,2048]; qwen-image-edit does not support size"
-      zh_Hans: "图像尺寸。2.0系列总像素需在[512*512,2048*2048]；edit-max/plus宽高需在[512,2048]；qwen-image-edit不支持size"
-    llm_description: "Output size. 2.0 uses total-pixel range; edit-max/plus use width-height range; qwen-image-edit doesn't support this parameter"
+      en_US: "Image size. 3.0: total pixels in [512*512, 2048*2048], ratio 1:8-8:1, supports auto; 2.0: total pixels in [512*512, 2048*2048]; edit-max/plus: width & height in [512,2048]; qwen-image-edit does not support size"
+      zh_Hans: "图像尺寸。3.0系列总像素需在[512*512,2048*2048]、宽高比1:8~8:1，支持auto；2.0系列总像素需在[512*512,2048*2048]；edit-max/plus宽高需在[512,2048]；qwen-image-edit不支持size"
+    llm_description: "Output size. 3.0/2.0 use total-pixel range (3.0 supports auto); edit-max/plus use width-height range; qwen-image-edit doesn't support this parameter"
     form: form
     options:
+      - value: "auto"
+        label:
+          en_US: "Auto (3.0 only)"
+          zh_Hans: "自动（仅3.0）"
       - value: "1024*1024"
         label:
           en_US: "1:1 (1024*1024)"
@@ -130,6 +134,35 @@ parameters:
       zh_Hans: "启用提示词智能改写"
     llm_description: "Whether to enable prompt intelligent rewriting"
     form: form
+  - name: prompt_extend_mode
+    type: select
+    required: false
+    label:
+      en_US: Prompt Extend Mode (3.0)
+      zh_Hans: 提示词改写方式（3.0）
+    human_description:
+      en_US: "Prompt rewrite mode for qwen-image-3.0. Only direct is supported for image editing (agent is T2I-only and will fall back to direct)"
+      zh_Hans: "qwen-image-3.0 的提示词改写方式。图生图仅支持 direct（agent 仅文生图可用，选择后自动回退为 direct）"
+    llm_description: "Prompt extend mode for qwen-image-3.0 (direct only for image editing)"
+    form: form
+    default: "direct"
+    options:
+      - value: "direct"
+        label:
+          en_US: "Direct (DPE)"
+          zh_Hans: "直接增强 (DPE)"
+  - name: enable_thinking
+    type: boolean
+    required: false
+    label:
+      en_US: Enable Thinking (3.0)
+      zh_Hans: 思考模式（3.0）
+    human_description:
+      en_US: "Enable thinking mode for qwen-image-3.0 to enhance reasoning and image quality (default true, increases latency). Only effective when prompt_extend is on"
+      zh_Hans: "启用 qwen-image-3.0 思考模式以增强推理、提升出图质量（默认开启，会增加耗时）。仅在开启提示词智能改写时生效"
+    llm_description: "Enable thinking mode for qwen-image-3.0"
+    form: form
+    default: true
   - name: watermark
     type: boolean
     required: false
@@ -160,9 +193,9 @@ parameters:
       en_US: Image Count
       zh_Hans: 图片数量
     human_description:
-      en_US: "For qwen-image-2.0/edit-max/edit-plus: 1-6 images. qwen-image-edit is fixed to 1"
-      zh_Hans: "qwen-image-2.0/edit-max/edit-plus支持1-6张，qwen-image-edit固定为1张"
-    llm_description: "Image count. qwen-image-2.0/edit-max/edit-plus support 1-6; qwen-image-edit is fixed to 1"
+      en_US: "For qwen-image-3.0/2.0/edit-max/edit-plus: 1-6 images. qwen-image-edit is fixed to 1"
+      zh_Hans: "qwen-image-3.0/2.0/edit-max/edit-plus支持1-6张，qwen-image-edit固定为1张"
+    llm_description: "Image count. qwen-image-3.0/2.0/edit-max/edit-plus support 1-6; qwen-image-edit is fixed to 1"
     form: form
     default: 1
     min: 1
@@ -180,6 +213,14 @@ parameters:
     form: form
     default: "qwen-image-2.0-pro"
     options:
+      - value: "qwen-image-3.0-pro"
+        label:
+          en_US: "Qwen Image 3.0 Pro"
+          zh_Hans: "Qwen Image 3.0 Pro"
+      - value: "qwen-image-3.0"
+        label:
+          en_US: "Qwen Image 3.0"
+          zh_Hans: "Qwen Image 3.0"
       - value: "qwen-image-2.0-pro"
         label:
           en_US: "Qwen Image 2.0 Pro"

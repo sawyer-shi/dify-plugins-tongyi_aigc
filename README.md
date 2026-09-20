@@ -15,6 +15,8 @@ A powerful Dify plugin providing comprehensive AI-powered image and video genera
   - wan3.0 capabilities: text-to-video, first-frame/first+last-frame video, all-reference video (image/video/audio free combinations), file-to-video, webpage-to-video, video editing, and video extension (up to 30s, 30fps)
   - wan3.0 uses the workspace-bound Bailian MaaS endpoint: add optional `workspace_id` + `region` credentials (region must match your API key)
   - Extended tools: wan_text_2_video, wan_first_image_2_video, wan_first_end_image_2_video, wan_reference_video (new file_url/link_url params), wan_video_continue, wan_video_query (auto MaaS endpoint fallback)
+  - Added **qwen-image-3.0 / qwen-image-3.0-pro** models (unified T2I + I2I editing with 1-3 reference images)
+  - qwen-image-3.0 features: long prompts (4500 chars), auto size (model-recommended resolution), prompt_extend_mode (direct/agent), enable_thinking, 1-6 images per request (works on the existing DashScope endpoint)
 - **v0.0.4** (2026-07-05):
   - Added **HappyHorse 1.1** model for all HappyHorse video generation tools
   - Updated default model to happyhorse-1.1 for all HappyHorse features
@@ -91,8 +93,9 @@ Generate images from text and reference images using Wanxiang models.
 
 #### Qwen Text to Image (qwen_text_2_image)
 Generate images using Qwen image models.
-- **Supported Models**: qwen-image-2.0-pro, qwen-image-2.0, qwen-image-2.0-pro-2026-03-03, qwen-image-2.0-2026-03-03, qwen-image-max, qwen-image-plus, qwen-image
+- **Supported Models**: qwen-image-3.0-pro, qwen-image-3.0, qwen-image-2.0-pro, qwen-image-2.0, qwen-image-2.0-pro-2026-03-03, qwen-image-2.0-2026-03-03, qwen-image-max, qwen-image-plus, qwen-image
 - **Features**:
+  - qwen-image-3.0: long prompts (up to 4500 chars), auto size (model-recommended resolution), prompt_extend_mode (direct/agent), enable_thinking mode, 1-6 images per request
   - High quality image generation
   - Multiple aspect ratios (16:9, 4:3, 1:1, 3:4, 9:16)
   - Optional watermark
@@ -102,8 +105,9 @@ Generate images using Qwen image models.
 
 #### Qwen Image to Image (qwen_image_2_image)
 Generate images from text and reference images using Qwen models.
-- **Supported Models**: qwen-image-2.0-pro, qwen-image-2.0, qwen-image-edit-max, qwen-image-edit-max-2026-01-16, qwen-image-edit-plus, qwen-image-edit, qwen-image-edit-plus-2025-10-30
+- **Supported Models**: qwen-image-3.0-pro, qwen-image-3.0, qwen-image-2.0-pro, qwen-image-2.0, qwen-image-edit-max, qwen-image-edit-max-2026-01-16, qwen-image-edit-plus, qwen-image-edit, qwen-image-edit-plus-2025-10-30
 - **Features**:
+  - qwen-image-3.0: unified T2I/I2I editing with 1-3 reference images, long prompts (up to 4500 chars), auto size, enable_thinking mode, 1-6 images per request
   - Reference image guided generation (1-3 images)
   - Multiple aspect ratios (1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9, 21:9)
   - Optional watermark
