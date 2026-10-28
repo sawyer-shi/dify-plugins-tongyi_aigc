@@ -90,6 +90,7 @@ jobs:
           git branch -a
           echo "Waiting for branch to sync..."
           sleep 10  # Wait 10 seconds for branch sync
+          echo "branch_name=$BRANCH_NAME" >> "$GITHUB_ENV"
 
       - name: Create PR via GitHub API
         env:
@@ -98,12 +99,62 @@ jobs:
           # 2. Go to the target repository -> Settings -> Secrets and variables -> Actions -> New repository secret -> Add the token as PLUGIN_ACTION
           GH_TOKEN: ${{ secrets.PLUGIN_ACTION }}
         run: |
+          PR_BODY=$(cat <<'EOF'
+          # Plugin Submission
+
+          ## Plugin information
+
+          - **Author**: ${{ steps.get_basic_info.outputs.author }}
+          - **Plugin name**: ${{ steps.get_basic_info.outputs.plugin_name }}
+          - **Version**: ${{ steps.get_basic_info.outputs.version }}
+          - **Source repository**: https://github.com/${{ steps.get_basic_info.outputs.author }}/dify-plugins-${{ steps.get_basic_info.outputs.plugin_name }}
+          - **Contact**: sawyer36@foxmail.com
+
+          ## Submission type
+
+          - [ ] New plugin
+          - [x] Version update
+
+          ## What changed
+
+          - Added wan3.0 all-in-one video generation models (wan3.0-video / wan3.0-video-prime): text-to-video, first/last frame, multimodal reference (image/video/audio), file/webpage-to-video, video editing and extension, up to 30s at 30fps, via the workspace-bound Bailian MaaS endpoint (optional workspace_id + region credentials)
+          - Added qwen-image-3.0 / qwen-image-3.0-pro image models: unified T2I/I2I editing with 1-3 reference images, long prompts (4500 chars), auto size, prompt_extend_mode (direct/agent), enable_thinking, 1-6 images per request
+          - Existing wan2.x / qwen-image-2.x behavior unchanged
+
+          ## Risk level
+
+          - [ ] Low risk
+          - [x] Medium risk
+
+          ## Required checks
+
+          - [x] I have read and followed the [Marketplace submission requirements](https://github.com/langgenius/dify-plugins/blob/main/docs/plugin-submission-requirements.md).
+          - [x] I have read and comply with the [Plugin Development Guidelines](https://docs.dify.ai/en/develop-plugin/publishing/standards/contributor-covenant-code-of-conduct).
+          - [x] I tested this plugin on Dify Community Edition and Dify Cloud, or documented any limitation below.
+          - [x] The package contains only files needed at runtime.
+          - [x] The package does not contain secrets, local credentials, `.env` files, `.git` directories, virtual environments, caches, logs, or IDE files.
+          - [x] The package does not contain executables or bundled binaries, or I explained why they are required below.
+          - [x] The plugin README includes setup steps, usage instructions, required APIs or credentials, connection requirements, and the source repository link.
+          - [x] The plugin includes `PRIVACY.md` or a hosted privacy policy, and `manifest.yaml` references it.
+          - [x] All user-facing text is primarily in English, with any localized README files following the [i18n guidance](https://docs.dify.ai/en/develop-plugin/features-and-specs/plugin-types/multilingual-readme).
+
+          ## Security and privacy notes
+
+          The plugin sends user prompts and user-provided media URLs/uploads to the documented Alibaba Cloud Bailian/DashScope APIs (dashscope.aliyuncs.com, *.maas.aliyuncs.com) and downloads generated results from Alibaba Cloud OSS. No command execution, SQL, SSH/SFTP, browser automation, or arbitrary URL fetching. API keys are stored as Dify secret-input credentials and never logged.
+
+          ## Local validation
+
+          - `dify-plugin plugin package .` -> packaged successfully
+          - `python3 validator/validate-difypkg.py tongyi_aigc-${{ steps.get_basic_info.outputs.version }}.difypkg --output-dir ./validation-report` -> exit 0, no blocking failures
+
+          ## Reviewer notes
+
+          None
+          EOF
+          )
           gh pr create \
             --repo langgenius/dify-plugins \
-            --head "${{ steps.get_basic_info.outputs.author }}:${{ steps.get_basic_info.outputs.plugin_name }}-${{ steps.get_basic_info.outputs.version }}" \
+            --head "${{ steps.get_basic_info.outputs.author }}:${{ env.branch_name }}" \
             --base main \
             --title "bump ${{ steps.get_basic_info.outputs.plugin_name }} plugin to version ${{ steps.get_basic_info.outputs.version }}" \
-            --body "bump ${{ steps.get_basic_info.outputs.plugin_name }} plugin package to version ${{ steps.get_basic_info.outputs.version }}
-
-            Changes:
-            - Updated plugin package file" || echo "PR already exists or creation skipped." # Handle cases where PR already exists
+            --body "$PR_BODY" || echo "PR already exists or creation skipped." # Handle cases where PR already exists

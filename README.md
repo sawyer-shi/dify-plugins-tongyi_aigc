@@ -179,7 +179,7 @@ Generate video from first and last frame images.
 Generate videos based on reference media.
 - **Supported Models**: wan3.0-video, wan3.0-video-prime, wan2.7-r2v, wan2.6-r2v, wan2.6-r2v-flash
 - **Features**:
-  - wan3.0 all-in-one reference mode: reference images (≤10) / videos (≤5) / audios (≤5) free combination, plus file-to-video and webpage-to-video (file_url / link_url), reference voice mapped to reference_audio, prompts up to 20000 chars referencing media by order (图1/视频1/音频1), also covers video editing and extension use cases
+  - wan3.0 all-in-one reference mode: reference images (max 10) / videos (max 5) / audios (max 5) free combination, plus file-to-video and webpage-to-video (file_url / link_url), reference voice mapped to reference_audio, prompts up to 20000 chars referencing media by order (e.g. "image 1", "video 1", "audio 1"), also covers video editing and extension use cases
   - Multi-modal references (images/videos) input (up to 5) for wan2.7
   - Optional first-frame and reference voice support (wan2.7-r2v)
   - Duration: 2-10 seconds (or up to 15s for wan2.7 without reference video); wan3.0 up to 30s or -1 smart duration
