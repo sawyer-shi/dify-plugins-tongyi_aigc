@@ -13,7 +13,6 @@ from dify_plugin.entities.tool import ToolInvokeMessage
 from tools._wan3 import (
     build_wan3_api_url,
     build_wan3_parameters,
-    infer_wan3_media_type,
     is_wan3_model,
     mask_wan3_media_for_debug,
     validate_wan3_media,
@@ -33,7 +32,7 @@ class WanReferenceVideoTool(Tool):
         logger.info("Starting wan reference-to-video task")
 
         try:
-            model = tool_parameters.get("model", "wan2.6-r2v").strip()
+            model = tool_parameters.get("model", "wan3.0-video").strip()
             is_wan27 = model.startswith("wan2.7-")
             is_wan3 = is_wan3_model(model)
             api_key = self.runtime.credentials.get("api_key")
@@ -43,32 +42,68 @@ class WanReferenceVideoTool(Tool):
                 yield self.create_text_message(msg)
                 return
 
-            reference_urls_str = tool_parameters.get("reference_urls", "").strip()
+            reference_image_urls_str = tool_parameters.get("reference_image_urls", "").strip()
+            reference_video_urls_str = tool_parameters.get("reference_video_urls", "").strip()
+            reference_audio_urls_str = tool_parameters.get("reference_audio_urls", "").strip()
             file_url = tool_parameters.get("file_url", "").strip()
             link_url = tool_parameters.get("link_url", "").strip()
-            if not reference_urls_str and not (is_wan3 and (file_url or link_url)):
-                yield self.create_text_message("❌ 请提供参考文件URL")
+
+            def split_urls(value: str) -> list[str]:
+                return [url.strip() for url in value.split(";") if url.strip()]
+
+            image_urls = split_urls(reference_image_urls_str)
+            video_urls = split_urls(reference_video_urls_str)
+            audio_urls = split_urls(reference_audio_urls_str)
+
+            if not is_wan3 and audio_urls:
+                yield self.create_text_message(
+                    "ℹ️ wan2.x 不支持参考音频，已忽略 reference_audio_urls。"
+                )
+                audio_urls = []
+
+            reference_urls = image_urls + video_urls
+            if (
+                not reference_urls
+                and not audio_urls
+                and not (is_wan3 and (file_url or link_url))
+            ):
+                yield self.create_text_message(
+                    "❌ 请提供参考素材URL（图片/视频/音频至少一项；wan3.0 也可只传文件/网页URL）"
+                )
                 return
 
-            reference_urls = [
-                url.strip()
-                for url in reference_urls_str.split(";")
-                if url.strip()
-            ]
             if not is_wan3 and len(reference_urls) > 5:
-                yield self.create_text_message("❌ 最多支持5个参考文件")
+                yield self.create_text_message("❌ 最多支持5个参考文件（图片+视频合计）")
                 return
-            if is_wan3 and len(reference_urls) > 20:
-                yield self.create_text_message("❌ 参考素材过多（最多20个URL）")
+            if is_wan3 and len(reference_urls) + len(audio_urls) > 20:
+                yield self.create_text_message(
+                    "❌ 参考素材过多（图片+视频+音频合计最多20个URL）"
+                )
                 return
 
-            processed_urls: list[str] = []
-            for ref_url in reference_urls:
+            processed_images: list[str] = []
+            for ref_url in image_urls:
                 processed_url = self._process_media(ref_url)
                 if not processed_url:
-                    yield self.create_text_message(f"❌ 无效的参考URL: {ref_url}")
+                    yield self.create_text_message(f"❌ 无效的参考图片URL: {ref_url}")
                     return
-                processed_urls.append(processed_url)
+                processed_images.append(processed_url)
+
+            processed_videos: list[str] = []
+            for ref_url in video_urls:
+                processed_url = self._process_media(ref_url)
+                if not processed_url:
+                    yield self.create_text_message(f"❌ 无效的参考视频URL: {ref_url}")
+                    return
+                processed_videos.append(processed_url)
+
+            processed_audios: list[str] = []
+            for ref_url in audio_urls:
+                processed_url = self._process_audio(ref_url)
+                if not processed_url:
+                    yield self.create_text_message(f"❌ 无效的参考音频URL: {ref_url}")
+                    return
+                processed_audios.append(processed_url)
 
             prompt = tool_parameters.get("prompt", "").strip()
             if not prompt and not is_wan3:
@@ -99,13 +134,12 @@ class WanReferenceVideoTool(Tool):
                     return
 
                 media: list[dict[str, str]] = []
-                for media_url in processed_urls:
-                    media.append(
-                        {
-                            "type": infer_wan3_media_type(media_url),
-                            "url": media_url,
-                        }
-                    )
+                for media_url in processed_images:
+                    media.append({"type": "reference_image", "url": media_url})
+                for media_url in processed_videos:
+                    media.append({"type": "reference_video", "url": media_url})
+                for media_url in processed_audios:
+                    media.append({"type": "reference_audio", "url": media_url})
 
                 reference_voice = self._process_audio(
                     tool_parameters.get("reference_voice")
@@ -128,9 +162,10 @@ class WanReferenceVideoTool(Tool):
                 input_params["media"] = media
             elif is_wan27:
                 media: list[dict[str, str]] = []
-                for media_url in processed_urls:
-                    media_type = self._infer_media_type(media_url)
-                    media.append({"type": media_type, "url": media_url})
+                for media_url in processed_images:
+                    media.append({"type": "reference_image", "url": media_url})
+                for media_url in processed_videos:
+                    media.append({"type": "reference_video", "url": media_url})
 
                 first_frame_image = self._process_media(
                     tool_parameters.get("first_frame_image", "")
@@ -162,7 +197,7 @@ class WanReferenceVideoTool(Tool):
                 if reference_voice:
                     input_params["reference_voice"] = reference_voice
             else:
-                input_params["reference_urls"] = processed_urls
+                input_params["reference_urls"] = processed_images + processed_videos
 
             negative_prompt = tool_parameters.get("negative_prompt", "").strip()
             if negative_prompt:
@@ -222,10 +257,7 @@ class WanReferenceVideoTool(Tool):
                     if duration_value < 2:
                         duration_value = 2
                     if is_wan27:
-                        has_reference_video = any(
-                            self._infer_media_type(media_url) == "reference_video"
-                            for media_url in processed_urls
-                        )
+                        has_reference_video = len(processed_videos) > 0
                         max_duration = 10 if has_reference_video else 15
                         if duration_value > max_duration:
                             duration_value = max_duration

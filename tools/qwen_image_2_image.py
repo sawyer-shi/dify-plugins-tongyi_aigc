@@ -63,7 +63,7 @@ class QwenImage2ImageTool(Tool):
                 yield self.create_text_message(msg)
                 return
 
-            model = tool_parameters.get("model", "qwen-image-2.0-pro")
+            model = tool_parameters.get("model", "qwen-image-3.0-pro")
             is_qwen3 = model in QWEN_IMAGE_3_SERIES_MODELS
             prompt_limit = 4500 if is_qwen3 else 800
             if len(prompt) > prompt_limit:
@@ -186,7 +186,7 @@ class QwenImage2ImageTool(Tool):
                     api_url,
                     headers=headers,
                     json=payload,
-                    timeout=360,
+                    timeout=600,
                 )
             except requests.exceptions.Timeout:
                 msg = "❌ 请求超时，请稍后重试"

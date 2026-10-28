@@ -31,7 +31,7 @@ class WanFirstImage2VideoTool(Tool):
         logger.info("Starting wan image-to-video task")
 
         try:
-            model = tool_parameters.get("model", "wan2.6-i2v").strip()
+            model = tool_parameters.get("model", "wan3.0-video").strip()
             is_wan27_i2v = model.startswith("wan2.7-i2v")
             is_wan3 = is_wan3_model(model)
             api_key = self.runtime.credentials.get("api_key")

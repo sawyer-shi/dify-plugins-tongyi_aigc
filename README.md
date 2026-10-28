@@ -17,6 +17,7 @@ A powerful Dify plugin providing comprehensive AI-powered image and video genera
   - Extended tools: wan_text_2_video, wan_first_image_2_video, wan_first_end_image_2_video, wan_reference_video (new file_url/link_url params), wan_video_continue, wan_video_query (auto MaaS endpoint fallback)
   - Added **qwen-image-3.0 / qwen-image-3.0-pro** models (unified T2I + I2I editing with 1-3 reference images)
   - qwen-image-3.0 features: long prompts (4500 chars), auto size (model-recommended resolution), prompt_extend_mode (direct/agent), enable_thinking, 1-6 images per request (works on the existing DashScope endpoint)
+  - **Breaking change**: wan_reference_video's `reference_urls` parameter split into typed `reference_image_urls` / `reference_video_urls` / `reference_audio_urls` (no more extension-based type guessing); existing workflows need to move values into the new parameters
 - **v0.0.4** (2026-07-05):
   - Added **HappyHorse 1.1** model for all HappyHorse video generation tools
   - Updated default model to happyhorse-1.1 for all HappyHorse features
@@ -280,7 +281,7 @@ Generate images from text and reference images.
 Generate images using Qwen models.
 - **Parameters**:
   - `prompt`: Text description (required)
-  - `model`: Model version (default: qwen-image-2.0-pro)
+  - `model`: Model version (default: qwen-image-3.0-pro)
   - `size`: Image size (default: 1664*928)
   - `negative_prompt`: Describe what you don't want
   - `prompt_extend`: Enable prompt intelligent rewriting
@@ -292,7 +293,7 @@ Generate images from text and reference images using Qwen models.
 - **Parameters**:
   - `prompt`: Text description (required)
   - `images`: Reference image files (1-3 images, required)
-  - `model`: Model version (default: qwen-image-2.0-pro)
+  - `model`: Model version (default: qwen-image-3.0-pro)
   - `size`: Image size (default: 1024*1024)
   - `n`: Number of images to generate (1-6, default: 3)
   - `prompt_extend`: Enable prompt intelligent rewriting
@@ -323,7 +324,7 @@ Translate text in images.
 #### 7. Text to Video
 Generate videos from text descriptions.
 - **Parameters**:
-  - `model`: Model version (default: wan2.6-t2v)
+  - `model`: Model version (default: wan3.0-video)
   - `prompt`: Text description (required)
   - `negative_prompt`: Describe what you don't want
   - `size`: Video resolution (default: 1920*1080)
@@ -338,7 +339,7 @@ Generate videos from text descriptions.
 #### 8. Image to Video
 Generate video from an image or continue from a video clip.
 - **Parameters**:
-  - `model`: Model version (default: wan2.6-i2v, supports wan2.7-i2v)
+  - `model`: Model version (default: wan3.0-video, supports wan2.7-i2v and earlier)
   - `prompt`: Text description
   - `image_input` / `img_url`: First frame image input
   - `last_frame_input` / `last_frame_url`: Optional last frame image (wan2.7-i2v)
@@ -355,7 +356,7 @@ Generate video from an image or continue from a video clip.
 #### 9. First-Last Frame Video
 Generate video from first and last frame images.
 - **Parameters**:
-  - `model`: Model version (default: wan2.2-kf2v-flash)
+  - `model`: Model version (default: wan3.0-video)
   - `prompt`: Text description
   - `first_frame_image`: First frame image (required)
   - `last_frame_image`: Last frame image
@@ -367,9 +368,10 @@ Generate video from first and last frame images.
 #### 10. Reference Video
 Generate videos based on reference video style.
 - **Parameters**:
-  - `model`: Model version (default: wan2.7-r2v)
+  - `model`: Model version (default: wan3.0-video)
   - `prompt`: Text description (required, wan2.7 max 5000 / wan2.6 max 1500)
-  - `reference_urls`: Reference URLs (videos or images, semicolon-separated, max 5)
+  - `reference_image_urls` / `reference_video_urls` / `reference_audio_urls`: Typed reference URLs (semicolon-separated; wan3.0: max 10 images / 5 videos / 5 audios, prompt can reference them in order e.g. image 1 / video 1 / audio 1; wan2.x: images+videos total max 5, audios ignored)
+  - `file_url` / `link_url`: Document / public webpage URL for wan3.0 file/webpage-to-video
   - `first_frame_image`: Optional first frame image URL (wan2.7-r2v)
   - `reference_voice`: Optional reference voice URL (wan2.7-r2v)
   - `size`: Legacy resolution in `width*height` (wan2.6; also mapped for wan2.7 compatibility)
@@ -440,7 +442,7 @@ Edit videos using HappyHorse model with optional reference images.
 #### 17. Video Continue
 Continue videos from first clip using wan2.7-i2v model.
 - **Parameters**:
-  - `model`: Model version (default: wan2.7-i2v)
+  - `model`: Model version (default: wan3.0-video)
   - `prompt`: Describe how the video should continue (optional, max 5000 chars)
   - `negative_prompt`: Describe what should not appear (optional, max 500 chars)
   - `first_clip_input`: First clip file (mp4/mov, 2-10s recommended)

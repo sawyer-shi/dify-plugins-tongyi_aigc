@@ -131,6 +131,16 @@ class HappyHorseVideoEditTool(Tool):
                 "X-DashScope-Async": "enable",
             }
 
+            yield self.create_text_message("🚀 HappyHorse视频编辑任务启动中...")
+            yield self.create_text_message(f"🤖 使用模型: {model}")
+            yield self.create_text_message(
+                f"📝 提示词: {prompt[:100]}{'...' if len(prompt) > 100 else ''}"
+            )
+            yield self.create_text_message(f"🎬 待编辑视频: {video_url}")
+            if reference_image_count:
+                yield self.create_text_message(f"🖼️ 参考图片: {reference_image_count}张")
+            yield self.create_text_message("⏳ 正在连接通义API...")
+
             debug_payload = json.loads(json.dumps(payload))
             for media_item in debug_payload.get("input", {}).get("media", []):
                 media_url = media_item.get("url", "")
@@ -139,7 +149,7 @@ class HappyHorseVideoEditTool(Tool):
             logger.info("Request payload: %s", json.dumps(debug_payload, ensure_ascii=False))
 
             try:
-                response = requests.post(api_url, headers=headers, json=payload, timeout=15)
+                response = requests.post(api_url, headers=headers, json=payload, timeout=60)
             except requests.exceptions.Timeout:
                 msg = "❌ 请求超时，请稍后重试"
                 logger.error(msg)

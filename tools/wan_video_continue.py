@@ -36,11 +36,11 @@ class WanVideoContinueTool(Tool):
                 yield self.create_text_message("❌ API密钥未配置")
                 return
 
-            model = tool_parameters.get("model", "wan2.7-i2v").strip()
+            model = tool_parameters.get("model", "wan3.0-video").strip()
+            if not is_wan3_model(model) and not model.startswith("wan2.7-i2v"):
+                yield self.create_text_message("ℹ️ 视频续写仅支持 wan3.0 或 wan2.7-i2v，已自动回退为 wan3.0-video。")
+                model = "wan3.0-video"
             is_wan3 = is_wan3_model(model)
-            if not is_wan3 and not model.startswith("wan2.7-i2v"):
-                yield self.create_text_message("ℹ️ 视频续写仅支持 wan2.7-i2v，已自动回退为 wan2.7-i2v。")
-                model = "wan2.7-i2v"
 
             if is_wan3:
                 api_url, wan3_error = build_wan3_api_url(self.runtime.credentials)

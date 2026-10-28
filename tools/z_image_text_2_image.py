@@ -95,7 +95,7 @@ class ZImageText2ImageTool(Tool):
                     api_url,
                     headers=headers,
                     json=payload,
-                    timeout=60,
+                    timeout=300,
                 )
             except requests.exceptions.Timeout:
                 msg = "❌ 请求超时，请稍后重试"

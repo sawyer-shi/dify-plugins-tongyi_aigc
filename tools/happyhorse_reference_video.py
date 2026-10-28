@@ -35,7 +35,7 @@ class HappyHorseReferenceVideoTool(Tool):
                 "X-DashScope-Async": "enable",
             }
 
-            model = str(tool_parameters.get("model") or "happyhorse-1.0-r2v").strip()
+            model = str(tool_parameters.get("model") or "happyhorse-1.1-r2v").strip()
             
             # Process reference images
             media: list[dict[str, str]] = []
@@ -151,7 +151,7 @@ class HappyHorseReferenceVideoTool(Tool):
                     api_url,
                     headers=headers,
                     json=payload,
-                    timeout=15,
+                    timeout=60,
                 )
             except requests.exceptions.Timeout:
                 msg = "❌ 请求超时，请稍后重试"

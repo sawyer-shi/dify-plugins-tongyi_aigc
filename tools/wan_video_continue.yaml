@@ -21,7 +21,7 @@ parameters:
       zh_Hans: "用于视频续写的模型（wan3.0 或 wan2.7-i2v）"
     llm_description: "Model for video continuation"
     form: form
-    default: "wan2.7-i2v"
+    default: "wan3.0-video"
     options:
       - value: "wan3.0-video-prime"
         label:
@@ -83,19 +83,19 @@ parameters:
     type: files
     required: false
     label:
-      en_US: "Last Frame File"
-      zh_Hans: "尾帧文件"
+      en_US: "Last Frame Image File"
+      zh_Hans: "尾帧图片文件"
     human_description:
       en_US: "Optional last frame image for first_clip+last_frame mode"
       zh_Hans: "可选尾帧图片，用于 first_clip+last_frame 续写模式"
-    llm_description: "Optional last frame file"
+    llm_description: "Optional last frame image file"
     form: llm
   - name: last_frame_url
     type: string
     required: false
     label:
-      en_US: "Last Frame URL"
-      zh_Hans: "尾帧URL"
+      en_US: "Last Frame Image URL"
+      zh_Hans: "尾帧图片URL"
     human_description:
       en_US: "Optional public or OSS URL for last frame image"
       zh_Hans: "可选尾帧图像公网或OSS地址"

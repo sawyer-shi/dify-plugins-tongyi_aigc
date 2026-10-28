@@ -31,7 +31,7 @@ class HappyHorseText2VideoTool(Tool):
                 "X-DashScope-Async": "enable",
             }
 
-            model = tool_parameters.get("model", "happyhorse-1.0-t2v").strip()
+            model = tool_parameters.get("model", "happyhorse-1.1-t2v").strip()
             prompt = tool_parameters.get("prompt", "").strip()
             if not prompt:
                 msg = "❌ 请输入提示词"
@@ -96,7 +96,7 @@ class HappyHorseText2VideoTool(Tool):
                     api_url,
                     headers=headers,
                     json=payload,
-                    timeout=15,
+                    timeout=60,
                 )
             except requests.exceptions.Timeout:
                 msg = "❌ 请求超时，请稍后重试"

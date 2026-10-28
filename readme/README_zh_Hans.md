@@ -17,6 +17,7 @@
   - 扩展工具：文生视频、图生视频、首尾帧图生视频、参考生视频（新增 file_url/link_url 参数）、视频续写、视频查询（自动回退 MaaS 端点）
   - 新增 **qwen-image-3.0 / qwen-image-3.0-pro** 模型（文生图/图生图合一，支持1-3张参考图编辑）
   - 千问3.0特性：长提示词（4500字符）、auto自动推荐分辨率、prompt_extend_mode 双改写模式（direct/agent）、enable_thinking 思考模式、单次1-6张（沿用现有DashScope端点，无需业务空间配置）
+  - **不兼容变更**：参考生视频的 `reference_urls` 参数拆分为分类的 `reference_image_urls` / `reference_video_urls` / `reference_audio_urls`（不再依赖扩展名猜测类型）；存量工作流需将原值迁移到新参数
 - **v0.0.4** (2026-07-05):
   - 新增 **HappyHorse 1.1** 模型应用于所有 HappyHorse 视频生成工具
   - 默认模型更新为 happyhorse-1.1 系列
@@ -278,7 +279,7 @@ AI 驱动的 OCR 和翻译功能，翻译图像中的文字。
 使用通义千问模型生成图像。
 - **参数**:
   - `prompt`: 文本描述（必需）
-  - `model`: 模型版本（默认：qwen-image-2.0-pro）
+  - `model`: 模型版本（默认：qwen-image-3.0-pro）
   - `size`: 图像尺寸（默认：1664*928）
   - `negative_prompt`: 描述不希望出现的内容
   - `prompt_extend`: 启用提示词智能改写
@@ -290,7 +291,7 @@ AI 驱动的 OCR 和翻译功能，翻译图像中的文字。
 - **参数**:
   - `prompt`: 文本描述（必需）
   - `images`: 参考图片文件（1-3张，必需）
-  - `model`: 模型版本（默认：qwen-image-2.0-pro）
+  - `model`: 模型版本（默认：qwen-image-3.0-pro）
   - `size`: 图像尺寸（默认：1024*1024）
   - `n`: 生成图像数量（1-6，默认：3）
   - `prompt_extend`: 启用提示词智能改写
@@ -321,7 +322,7 @@ AI 驱动的 OCR 和翻译功能，翻译图像中的文字。
 #### 7. 文生视频
 根据文本描述生成视频。
 - **参数**:
-  - `model`: 模型版本（默认：wan2.6-t2v）
+  - `model`: 模型版本（默认：wan3.0-video）
   - `prompt`: 文本描述（必需）
   - `negative_prompt`: 描述不希望出现的内容
   - `size`: 视频分辨率（默认：1920*1080）
@@ -336,7 +337,7 @@ AI 驱动的 OCR 和翻译功能，翻译图像中的文字。
 #### 8. 图生视频
 根据图像生成视频，或基于首段视频进行续写。
 - **参数**:
-  - `model`: 模型版本（默认：wan2.6-i2v，支持 wan2.7-i2v）
+  - `model`: 模型版本（默认：wan3.0-video，支持 wan2.7-i2v 及更早模型）
   - `prompt`: 文本描述
   - `image_input` / `img_url`: 首帧图像输入
   - `last_frame_input` / `last_frame_url`: 可选尾帧图像（wan2.7-i2v）
@@ -353,7 +354,7 @@ AI 驱动的 OCR 和翻译功能，翻译图像中的文字。
 #### 9. 首尾帧图生视频
 根据首帧和尾帧图像生成视频。
 - **参数**:
-  - `model`: 模型版本（默认：wan2.2-kf2v-flash）
+  - `model`: 模型版本（默认：wan3.0-video）
   - `prompt`: 文本描述
   - `first_frame_image`: 首帧图像（必需）
   - `last_frame_image`: 尾帧图像
@@ -365,9 +366,10 @@ AI 驱动的 OCR 和翻译功能，翻译图像中的文字。
 #### 10. 参考视频
 基于参考视频风格生成视频。
 - **参数**:
-  - `model`: 模型版本（默认：wan2.7-r2v）
+  - `model`: 模型版本（默认：wan3.0-video）
   - `prompt`: 文本描述（必需，wan2.7 最多5000字符 / wan2.6 最多1500字符）
-  - `reference_urls`: 参考 URL（视频或图片，用分号分隔，最多5个）
+  - `reference_image_urls` / `reference_video_urls` / `reference_audio_urls`: 分类参考URL（分号分隔；wan3.0：图≤10、视频≤5、音频≤5，提示词可按顺序指代如图1/视频1/音频1；wan2.x：图+视频合计≤5，音频忽略）
+  - `file_url` / `link_url`: wan3.0 文件/网页生视频的 URL
   - `first_frame_image`: 可选首帧图像 URL（wan2.7-r2v）
   - `reference_voice`: 可选参考音色 URL（wan2.7-r2v）
   - `size`: 传统分辨率（宽*高，wan2.6 使用；wan2.7 兼容映射）
@@ -438,7 +440,7 @@ AI 驱动的 OCR 和翻译功能，翻译图像中的文字。
 #### 17. 视频续写
 使用 wan2.7-i2v 模型基于首段视频进行续写。
 - **参数**:
-  - `model`: 模型版本（默认：wan2.7-i2v）
+  - `model`: 模型版本（默认：wan3.0-video）
   - `prompt`: 描述视频如何继续生成（可选，最多5000字符）
   - `negative_prompt`: 描述不希望出现的内容（可选，最多500字符）
   - `first_clip_input`: 首段视频文件（mp4/mov，建议2-10秒）

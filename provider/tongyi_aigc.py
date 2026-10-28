@@ -36,7 +36,7 @@ class TongyiAigcProvider(ToolProvider):
             "max_tokens": 8,
         }
         try:
-            response = requests.post(url, json=payload, headers=headers, timeout=10)
+            response = requests.post(url, json=payload, headers=headers, timeout=30)
         except requests.RequestException as req_err:
             raise ToolProviderCredentialValidationError(
                 f"Unable to reach Tongyi service: {req_err}"

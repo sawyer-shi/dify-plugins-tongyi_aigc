@@ -161,7 +161,7 @@ class WanText2ImageTool(Tool):
                     api_url,
                     headers=headers,
                     json=payload,
-                    timeout=60,
+                    timeout=600,
                 )
             except requests.exceptions.Timeout:
                 msg = "❌ 请求超时，请稍后重试"

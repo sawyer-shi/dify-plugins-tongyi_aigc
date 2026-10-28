@@ -37,7 +37,7 @@ class WanText2VideoTool(Tool):
                 yield self.create_text_message(msg)
                 return
 
-            model = tool_parameters.get("model", "wan2.6-t2v").strip()
+            model = tool_parameters.get("model", "wan3.0-video").strip()
             prompt = tool_parameters.get("prompt", "").strip()
             if not prompt:
                 msg = "❌ 请输入提示词"
@@ -95,7 +95,7 @@ class WanText2VideoTool(Tool):
             ratio = tool_parameters.get("ratio", "")
             if is_wan3:
                 params.update(build_wan3_parameters(tool_parameters))
-                if tool_parameters.get("shot_type"):
+                if str(tool_parameters.get("shot_type", "single")).strip() != "single":
                     yield self.create_text_message(
                         "ℹ️ wan3.0 不支持 shot_type，已忽略。"
                     )

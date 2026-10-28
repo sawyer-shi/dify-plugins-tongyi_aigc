@@ -211,7 +211,7 @@ parameters:
       zh_Hans: "选择要使用的Qwen图像编辑模型"
     llm_description: "Choose the Qwen image edit model version"
     form: form
-    default: "qwen-image-2.0-pro"
+    default: "qwen-image-3.0-pro"
     options:
       - value: "qwen-image-3.0-pro"
         label:

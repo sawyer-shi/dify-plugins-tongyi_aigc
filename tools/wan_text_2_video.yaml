@@ -21,7 +21,7 @@ parameters:
       zh_Hans: "用于文生视频的AI模型"
     llm_description: "AI model for text-to-video generation"
     form: form
-    default: "wan2.6-t2v"
+    default: "wan3.0-video"
     options:
       - value: "wan3.0-video-prime"
         label:

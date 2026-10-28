@@ -105,7 +105,7 @@ class WanVideoQueryTool(Tool):
                     if download_video:
                         yield self.create_text_message("⬇️ 正在下载视频文件...")
                         try:
-                            video_response = requests.get(video_url, timeout=120)
+                            video_response = requests.get(video_url, timeout=300)
                             if video_response.status_code == 200:
                                 yield self.create_blob_message(
                                     blob=video_response.content,
