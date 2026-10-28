@@ -16,7 +16,7 @@
   - wan3.0 使用百炼业务空间专属 MaaS 端点：新增可选 `workspace_id`（业务空间ID）+ `region`（地域）凭据，地域需与 API Key 一致
   - 扩展工具：文生视频、图生视频、首尾帧图生视频、参考生视频（新增 file_url/link_url 参数）、视频续写、视频查询（自动回退 MaaS 端点）
   - 新增 **qwen-image-3.0 / qwen-image-3.0-pro** 模型（文生图/图生图合一，支持1-3张参考图编辑）
-  - 千问3.0特性：长提示词（4500字符）、auto自动推荐分辨率、direct/agent双改写模式、思考模式、单次1-6张（沿用现有DashScope端点，无需业务空间配置）
+  - 千问3.0特性：长提示词（4500字符）、auto自动推荐分辨率、prompt_extend_mode 双改写模式（direct/agent）、enable_thinking 思考模式、单次1-6张（沿用现有DashScope端点，无需业务空间配置）
 - **v0.0.4** (2026-07-05):
   - 新增 **HappyHorse 1.1** 模型应用于所有 HappyHorse 视频生成工具
   - 默认模型更新为 happyhorse-1.1 系列
@@ -93,7 +93,7 @@
 使用通义千问图像模型生成图像。
 - **支持模型**: qwen-image-3.0-pro, qwen-image-3.0, qwen-image-2.0-pro, qwen-image-2.0, qwen-image-2.0-pro-2026-03-03, qwen-image-2.0-2026-03-03, qwen-image-max, qwen-image-plus, qwen-image
 - **功能特性**:
-  - qwen-image-3.0：长提示词（最多4500字符）、auto自动推荐分辨率、direct/agent双改写模式、思考模式、单次1-6张
+  - qwen-image-3.0：长提示词（最多4500字符）、auto自动推荐分辨率、prompt_extend_mode 双改写模式（direct/agent，agent仅文生图）、enable_thinking 思考模式、单次1-6张
   - 高质量图像生成
   - 多种宽高比（16:9、4:3、1:1、3:4、9:16）
   - 可选水印
@@ -105,7 +105,7 @@
 使用通义千问模型根据文本和参考图像生成图像。
 - **支持模型**: qwen-image-3.0-pro, qwen-image-3.0, qwen-image-2.0-pro, qwen-image-2.0, qwen-image-edit-max, qwen-image-edit-max-2026-01-16, qwen-image-edit-plus, qwen-image-edit, qwen-image-edit-plus-2025-10-30
 - **功能特性**:
-  - qwen-image-3.0：文生图/图生图合一的图像编辑（1-3张参考图）、长提示词（最多4500字符）、auto自动推荐分辨率、思考模式、单次1-6张
+  - qwen-image-3.0：文生图/图生图合一的图像编辑（1-3张参考图）、长提示词（最多4500字符）、auto自动推荐分辨率、enable_thinking 思考模式、单次1-6张（prompt_extend_mode 仅支持 direct）
   - 参考图像引导生成（1-3张）
   - 多种宽高比（1:1、2:3、3:2、3:4、4:3、9:16、16:9、21:9）
   - 可选水印
