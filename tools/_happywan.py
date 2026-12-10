@@ -13,7 +13,13 @@ import requests
 from dify_plugin.entities.tool import ToolInvokeMessage
 from PIL import Image
 
-from tools._wan3 import WAN3_REGION_HOSTS, resolve_wan3_region
+from tools._wan3 import (
+    WAN3_REGION_HOSTS,
+    explain_maas_connection_error,
+    explain_maas_error,
+    resolve_wan3_region,
+    validate_workspace_id_format,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +70,9 @@ def build_happywan_api_url(
             "❌ HappyWan 模型仅支持业务空间专属域名调用，"
             "请先在插件凭据中配置业务空间ID（workspace_id）"
         )
+    format_error = validate_workspace_id_format(workspace_id)
+    if format_error:
+        return "", format_error
     host = WAN3_REGION_HOSTS[resolve_wan3_region(credentials)]
     if task_id:
         path = f"/api/v1/tasks/{task_id}"
@@ -356,13 +365,22 @@ class HappyWanMixin:
             msg = f"❌ 请求失败: {str(err)}"
             logger.error(msg)
             yield self.create_text_message(msg)
+            hint = explain_maas_connection_error(api_url)
+            if hint:
+                yield self.create_text_message(hint)
             return
 
         if response.status_code != 200:
             logger.error(
                 "API status %s: %s", response.status_code, response.text[:300]
             )
-            yield self.create_text_message(f"❌ API 响应状态码: {response.status_code}")
+            explanation = explain_maas_error(
+                response.status_code, response.text, api_url
+            )
+            if explanation:
+                yield self.create_text_message(explanation)
+            else:
+                yield self.create_text_message(f"❌ API 响应状态码: {response.status_code}")
             if response.text:
                 yield self.create_text_message(f"🔧 响应内容: {response.text[:500]}")
             return

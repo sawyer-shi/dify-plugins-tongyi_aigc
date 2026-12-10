@@ -2,6 +2,8 @@
 
 """Shared helpers for Wan3.0 (wan3.0-video / wan3.0-video-prime) video generation tools."""
 
+import json
+import re
 from typing import Any
 
 WAN3_MODEL_PREFIX = "wan3.0"
@@ -16,6 +18,8 @@ WAN3_REGION_HOSTS = {
 }
 
 WAN3_DEFAULT_REGION = "cn-beijing"
+
+WORKSPACE_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 WAN3_PROMPT_LIMIT = 20000
 WAN3_RESOLUTIONS = {"480P", "720P", "1080P"}
@@ -49,6 +53,77 @@ def resolve_wan3_region(credentials: dict[str, Any]) -> str:
     return region if region in WAN3_REGION_HOSTS else WAN3_DEFAULT_REGION
 
 
+def validate_workspace_id_format(workspace_id: Any) -> str:
+    """Return an error message when the workspace ID looks malformed (blank is valid)."""
+    value = str(workspace_id or "").strip()
+    if not value:
+        return ""
+    if "://" in value or value.lower().startswith(("http://", "https://")):
+        return (
+            "❌ workspace_id 格式不正确：检测到URL。请填写纯业务空间ID"
+            "（仅字母、数字、下划线或连字符），可在百炼控制台-业务空间列表页查看"
+        )
+    if not WORKSPACE_ID_PATTERN.match(value):
+        return (
+            "❌ workspace_id 格式不正确：包含非法字符。请填写纯业务空间ID"
+            "（仅字母、数字、下划线或连字符），可在百炼控制台-业务空间列表页查看"
+        )
+    return ""
+
+
+def explain_maas_error(status_code: int, response_text: str, api_url: str = "") -> str:
+    """Translate workspace-bound MaaS endpoint errors into actionable guidance.
+
+    Returns an empty string when the call was not made against a
+    *.maas.aliyuncs.com host, so regular DashScope errors keep their
+    generic handling.
+    """
+    if api_url and ".maas.aliyuncs.com" not in api_url:
+        return ""
+
+    code = ""
+    message = ""
+    text = str(response_text or "")
+    if text:
+        try:
+            data = json.loads(text)
+            if isinstance(data, dict):
+                code = str(data.get("code") or "")
+                message = str(data.get("message") or "")
+        except (json.JSONDecodeError, ValueError):
+            pass
+
+    if status_code == 403 or code in ("Endpoint.AccessDenied", "AccessDenied", "Forbidden"):
+        return (
+            "❌ 访问被拒绝(403 Endpoint.AccessDenied)：通常是 API Key 与业务空间ID(workspace_id) 不匹配，或地域不对。请依次检查：\n"
+            "   1. workspace_id 与 API Key 是否属于同一个阿里云账号\n"
+            "   2. 使用主账号 API Key 时，workspace_id 应填写默认业务空间ID\n"
+            "   3. 凭据中的 region 是否与业务空间所在地域一致"
+            "（可选：cn-beijing、cn-hongkong、ap-southeast-1、ap-northeast-1、eu-central-1、us-east-1）\n"
+            "   4. API Key 是否已开通对应模型的调用权限"
+        )
+    if status_code == 401 or code in ("InvalidApiKey", "Unauthorized"):
+        return "❌ API Key 无效或已过期，请检查凭据中的 api_key"
+    if status_code == 404 or code in ("NotFound", "Endpoint.NotFound"):
+        return (
+            "❌ 端点或任务不存在(404)：请检查 workspace_id 是否正确，"
+            "以及任务是否属于该业务空间"
+        )
+    if code:
+        return f"❌ 阿里云API错误 ({code}): {message}"
+    return ""
+
+
+def explain_maas_connection_error(api_url: str) -> str:
+    """Hint at workspace_id / region problems when the MaaS host is unreachable."""
+    if ".maas.aliyuncs.com" not in str(api_url or ""):
+        return ""
+    return (
+        "❌ 无法连接业务空间专属域名，请检查 workspace_id 是否正确、"
+        "网络是否能访问该地域（端点形如 https://{workspace_id}.{region}.maas.aliyuncs.com）"
+    )
+
+
 def build_wan3_api_url(
     credentials: dict[str, Any], task_id: str = ""
 ) -> tuple[str, str]:
@@ -57,6 +132,9 @@ def build_wan3_api_url(
         return "", (
             "❌ 使用 wan3.0 模型需要先在插件凭据中配置业务空间ID（workspace_id）"
         )
+    format_error = validate_workspace_id_format(workspace_id)
+    if format_error:
+        return "", format_error
     host = WAN3_REGION_HOSTS[resolve_wan3_region(credentials)]
     if task_id:
         path = f"/api/v1/tasks/{task_id}"

@@ -13,6 +13,8 @@ from dify_plugin.entities.tool import ToolInvokeMessage
 from tools._wan3 import (
     build_wan3_api_url,
     build_wan3_parameters,
+    explain_maas_connection_error,
+    explain_maas_error,
     is_wan3_model,
 )
 
@@ -201,11 +203,20 @@ class WanText2VideoTool(Tool):
                 msg = f"❌ 请求失败: {str(e)}"
                 logger.error(msg)
                 yield self.create_text_message(msg)
+                hint = explain_maas_connection_error(api_url)
+                if hint:
+                    yield self.create_text_message(hint)
                 return
 
             if response.status_code != 200:
                 logger.error("API status %s: %s", response.status_code, response.text[:300])
-                yield self.create_text_message(f"❌ API 响应状态码: {response.status_code}")
+                explanation = explain_maas_error(
+                    response.status_code, response.text, api_url
+                )
+                if explanation:
+                    yield self.create_text_message(explanation)
+                else:
+                    yield self.create_text_message(f"❌ API 响应状态码: {response.status_code}")
                 if response.text:
                     yield self.create_text_message(f"🔧 响应内容: {response.text[:500]}")
                 return

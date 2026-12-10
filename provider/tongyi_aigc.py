@@ -6,6 +6,8 @@ import requests
 from dify_plugin import ToolProvider
 from dify_plugin.errors.tool import ToolProviderCredentialValidationError
 
+from tools._wan3 import WAN3_REGION_HOSTS, validate_workspace_id_format
+
 
 class TongyiAigcProvider(ToolProvider):
     def _validate_credentials(self, credentials: dict[str, Any]) -> None:
@@ -15,6 +17,24 @@ class TongyiAigcProvider(ToolProvider):
                 raise ToolProviderCredentialValidationError("Tongyi API key is required")
             if len(api_key) < 10:
                 raise ToolProviderCredentialValidationError("Tongyi API key length is invalid")
+
+            # workspace_id / region are optional (only wan3.0 and HappyWan need
+            # them), but obvious mistakes should surface at credential time
+            # instead of at tool runtime.
+            workspace_id = str(credentials.get("workspace_id") or "").strip()
+            workspace_error = validate_workspace_id_format(workspace_id)
+            if workspace_error:
+                raise ToolProviderCredentialValidationError(workspace_error)
+
+            region = str(credentials.get("region") or "").strip()
+            if region and region not in WAN3_REGION_HOSTS:
+                raise ToolProviderCredentialValidationError(
+                    "Unsupported region: "
+                    + region
+                    + ". Supported regions: "
+                    + ", ".join(sorted(WAN3_REGION_HOSTS))
+                )
+
             self._test_tongyi_connection(api_key)
         except Exception as e:
             raise ToolProviderCredentialValidationError(

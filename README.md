@@ -532,6 +532,7 @@ Extend existing videos with extension instructions using HappyWan (requires work
 - Reference images should be under 10MB in size
 - Watermark is enabled by default for content authenticity
 - Prompt intelligent rewriting is enabled by default for better results
+- wan3.0/HappyWan call the workspace-bound endpoint: if you get 403 `Endpoint.AccessDenied`, check that workspace_id matches the API key (use the default business space ID with a main-account key) and that region matches the workspace region
 
 ## Developer Information
 

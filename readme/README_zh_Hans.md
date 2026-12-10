@@ -530,6 +530,7 @@ AI 驱动的 OCR 和翻译功能，翻译图像中的文字。
 - 参考图像大小应在 10MB 以内
 - 水印默认启用以确保内容真实性
 - 提示词智能改写默认启用以获得更好的效果
+- wan3.0/HappyWan 走业务空间专属端点：若返回 403 Endpoint.AccessDenied，请检查 workspace_id 与 API Key 是否匹配（主账号 Key 应填默认业务空间ID）、region 与业务空间所在地域是否一致
 
 ## 开发者信息
 

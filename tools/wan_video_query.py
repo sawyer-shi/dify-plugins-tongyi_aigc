@@ -9,7 +9,11 @@ import requests
 from dify_plugin import Tool
 from dify_plugin.entities.tool import ToolInvokeMessage
 
-from tools._wan3 import build_wan3_api_url
+from tools._wan3 import (
+    build_wan3_api_url,
+    explain_maas_connection_error,
+    explain_maas_error,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +64,7 @@ class WanVideoQueryTool(Tool):
             result_data: dict[str, Any] = {}
             fallback_data: dict[str, Any] = {}
             last_error: tuple[int, str] | None = None
+            maas_failures: list[tuple[int, str, str]] = []
             for url, label in candidates:
                 try:
                     response = requests.get(url, headers=headers, timeout=60)
@@ -68,10 +73,16 @@ class WanVideoQueryTool(Tool):
                     return
                 except requests.exceptions.RequestException as e:
                     last_error = (0, str(e))
+                    if ".maas.aliyuncs.com" in url:
+                        maas_failures.append((0, str(e), url))
                     continue
 
                 if response.status_code != 200:
                     last_error = (response.status_code, response.text[:500])
+                    if ".maas.aliyuncs.com" in url:
+                        maas_failures.append(
+                            (response.status_code, response.text[:500], url)
+                        )
                     continue
 
                 try:
@@ -105,6 +116,19 @@ class WanVideoQueryTool(Tool):
                 yield self.create_text_message(f"❌ API 响应状态码: {status_code}")
                 if detail:
                     yield self.create_text_message(f"🔧 响应内容: {detail[:500]}")
+                # Surface actionable guidance when the workspace-bound MaaS
+                # endpoint rejected the query (key/workspace mismatch etc.).
+                for fail_status, fail_detail, fail_url in maas_failures:
+                    if fail_status == 0:
+                        hint = explain_maas_connection_error(fail_url)
+                        if hint:
+                            yield self.create_text_message(hint)
+                    else:
+                        explanation = explain_maas_error(
+                            fail_status, fail_detail, fail_url
+                        )
+                        if explanation:
+                            yield self.create_text_message(explanation)
                 return
 
             yield self.create_text_message(self._format_response_text(result_data))
