@@ -173,4 +173,7 @@ cython_debug/
 # macOS
 .DS_Store
 .AppleDouble
-.LSOverride*.difypkg
+.LSOverride
+
+# Package build output
+*.difypkg

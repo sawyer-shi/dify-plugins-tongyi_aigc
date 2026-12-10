@@ -5,8 +5,8 @@ identity:
     en_US: "TongYi AIGC"
     zh_Hans: "通义AIGC"
   description:
-    en_US: 'TongYi AIGC: Supports full-featured image and video generation using the latest Alibaba Tongyi models (wan3.0, qwen-image3.0, HappyHorse1.1, wan2.7, Z-image, wan2.6,wan2.5, wan2.2, and wanx2.1).'
-    zh_Hans: '通义AIGC：支持全套图片+视频的生成、编辑等操作，使用最新的阿里通义模型(万相wan3.0、千问qwen-image3.0、HappyHorse1.1、wan2.7、Z-Image以及wan2.6、wan2.5、wan2.2和wanx2.1)。'
+    en_US: 'TongYi AIGC: Supports full-featured image and video generation using the latest Alibaba Tongyi models (HappyWan, wan3.0, qwen-image3.0, HappyHorse1.1, wan2.7, Z-image, wan2.6,wan2.5, wan2.2, and wanx2.1).'
+    zh_Hans: '通义AIGC：支持全套图片+视频的生成、编辑等操作，使用最新的阿里通义模型(HappyWan、万相wan3.0、千问qwen-image3.0、HappyHorse1.1、wan2.7、Z-Image以及wan2.6、wan2.5、wan2.2和wanx2.1)。'
   icon: "icon.svg"
 credentials_for_provider:
   api_key:
@@ -24,8 +24,8 @@ credentials_for_provider:
     url: https://dashscope.console.aliyun.com/apiKey
   workspace_id:
     help:
-      en_US: Business space ID (WorkspaceId) of Alibaba Cloud Bailian. Required by wan3.0 models (the wan3.0 endpoint is workspace-bound).
-      zh_Hans: 阿里云百炼业务空间ID（WorkspaceId）。使用 wan3.0 模型时必填（wan3.0 接口绑定业务空间）。
+      en_US: "Business space ID (WorkspaceId) of Alibaba Cloud Bailian. Required by HappyWan models (workspace-bound endpoint only) and by wan3.0 models."
+      zh_Hans: "阿里云百炼业务空间ID（WorkspaceId）。HappyWan 模型必填（仅支持业务空间专属域名），wan3.0 模型建议配置。"
     label:
       en_US: Workspace ID (wan3.0)
       zh_Hans: 业务空间ID（wan3.0）
@@ -91,6 +91,11 @@ tools:
   - tools/happyhorse_image_2_video.yaml
   - tools/happyhorse_reference_video.yaml
   - tools/happyhorse_video_edit.yaml
+  - tools/happywan_text_2_video.yaml
+  - tools/happywan_image_2_video.yaml
+  - tools/happywan_reference_video.yaml
+  - tools/happywan_video_edit.yaml
+  - tools/happywan_video_extend.yaml
 extra:
   python:
     source: provider/tongyi_aigc.py

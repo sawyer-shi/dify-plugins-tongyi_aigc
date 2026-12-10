@@ -4,12 +4,18 @@ A powerful Dify plugin providing comprehensive AI-powered image and video genera
 
 ## Version Information
 
-- **Current Version**: v0.0.5
-- **Release Date**: 2026-09-20
+- **Current Version**: v0.0.6
+- **Release Date**: 2026-09-28
 - **Compatibility**: Dify Plugin Framework
 - **Python Version**: 3.12
 
 ### Version History
+- **v0.0.6** (2026-09-28):
+  - Added **HappyWan** all-in-one video generation models (happywan / happywan-prime / happywan-prime-us)
+  - HappyWan capabilities: text-to-video, first/last/first+last frame, all-reference (image/video/audio), video editing, video extension - up to 45s at 24fps, up to 70 reference inputs (50 images / 10 videos / 10 audios), 25000-char prompts
+  - New HappyWan tools: happywan_text_2_video, happywan_image_2_video, happywan_reference_video, happywan_video_edit, happywan_video_extend
+  - HappyWan requires the `workspace_id` credential (workspace-bound endpoint only)
+  - Video Query now probes the MaaS endpoint first when a workspace is configured, so HappyWan/wan3.0 tasks resolve in one request
 - **v0.0.5** (2026-09-20):
   - Added **Wan3.0** (wan3.0-video / wan3.0-video-prime) all-in-one video generation model support
   - wan3.0 capabilities: text-to-video, first-frame/first+last-frame video, all-reference video (image/video/audio free combinations), file-to-video, webpage-to-video, video editing, and video extension (up to 30s, 30fps)
@@ -51,8 +57,8 @@ A powerful Dify plugin providing comprehensive AI-powered image and video genera
 
 
 - **Multiple Generation Modes**: Text-to-image, text-to-video, image-to-image, image-to-video, image translation
-- **Latest AI Models**: Supports wan3.0, wan2.7, qwen-image2.0, Z-image, wan2.6, wan2.5, wan2.2 for images and videos
-- **Wan3.0 All-in-One Video**: Text-to-video, first/last frame, reference (image/video/audio), file/webpage-to-video, video editing and extension, up to 30 seconds at 30fps
+- **Latest AI Models**: Supports HappyWan, wan3.0, qwen-image2.0/3.0, Z-image, HappyHorse1.1 for images and videos
+- **HappyWan All-in-One Video**: Text-to-video, first/last frame, multimodal reference (image/video/audio), video editing and extension, up to 45 seconds at 24fps with up to 70 reference inputs
 - **Flexible Image Sizes**: Multiple aspect ratios from 1:1 to 21:9 with various resolutions
 - **Video Generation**: Create videos with customizable duration (up to 30 seconds for wan3.0) and synchronized audio
 - **Image Translation**: Translate text in images with AI-powered OCR and translation (14+ languages)
@@ -203,7 +209,18 @@ Query the status and results of video generation tasks.
   - Real-time task status
   - Video download URL retrieval
   - Optional automatic video download
-  - Automatic wan3.0 MaaS endpoint fallback when the task is not found on DashScope (requires workspace_id + region credentials)
+  - Probes the MaaS endpoint first when workspace_id is configured, so HappyWan/wan3.0 tasks resolve in one request (DashScope fallback retained)
+
+#### HappyWan Video Generation (happywan_*)
+Generate videos with the HappyWan all-in-one model (requires workspace_id).
+- **Supported Models**: happywan-prime, happywan, happywan-prime-us
+- **Tools**: happywan_text_2_video, happywan_image_2_video, happywan_reference_video, happywan_video_edit, happywan_video_extend
+- **Features**:
+  - Up to 45 seconds at 24fps (smart duration by default, -1)
+  - Up to 70 reference inputs (50 images, 10 videos, 10 audios) with in-prompt references such as image 1 / video 1 / audio 1
+  - Explicit task types: auto, reference, edit (adaptive ratio + smart duration) and extend (adaptive ratio, video-only inputs)
+  - Resolution 480P/720P/1080P, aspect ratios including adaptive and 21:9
+  - Output format mp4 or mov, optional last-frame image return
 
 #### Image Translation Query (qwen_image_translate_query)
 Query image translation task status and results.
@@ -228,7 +245,7 @@ Query image translation task status and results.
 - Dify Platform access
 - Alibaba Cloud API credentials (API Key from DashScope)
 - Required Python packages (installed via requirements.txt):
-  - dify_plugin>=0.2.0
+  - dify_plugin>=0.9.0
   - requests>=2.31.0,<3.0.0
   - pillow>=10.0.0,<11.0.0
 
@@ -453,6 +470,59 @@ Continue videos from first clip using wan2.7-i2v model.
   - `duration`: Video duration in seconds, range [2, 15] (default: 5)
   - `watermark`: Enable/disable watermark (default: true)
   - `seed`: Random seed for reproducibility
+
+#### 18. HappyWan Text to Video
+Generate videos from text using the HappyWan all-in-one model (requires workspace_id).
+- **Parameters**:
+  - `model`: Model version (default: happywan-prime; also happywan, happywan-prime-us)
+  - `prompt`: Text description for video generation (required, max 25000 chars)
+  - `resolution`: Video resolution - 480P, 720P or 1080P (default: 1080P)
+  - `ratio`: Aspect ratio - adaptive (default), 21:9, 16:9, 4:3, 1:1, 3:4, 9:16
+  - `duration`: Video duration in seconds, [2, 45] or -1 for smart duration (default: -1)
+  - `audio`: Whether the output video contains audio (default: true)
+  - `watermark`: Enable/disable watermark (default: false)
+  - `seed`: Random seed for reproducibility
+  - `output_format`: Output video format - mp4 or mov (default: mp4)
+  - `return_last_frame`: Whether to return the last frame image (default: false)
+
+#### 19. HappyWan Image to Video
+Generate videos from first frame / last frame / first+last frame images using HappyWan (requires workspace_id).
+- **Parameters**:
+  - `model`: Model version (default: happywan-prime)
+  - `prompt`: Text description for video generation (optional, max 25000 chars)
+  - `image_input` / `img_url`: First frame image file or URL
+  - `last_frame_input` / `last_frame_url`: Optional last frame image file or URL
+  - `resolution`, `ratio`, `duration`, `audio`, `watermark`, `seed`, `output_format`, `return_last_frame`: same as above
+
+#### 20. HappyWan Reference Video
+Generate videos from typed reference images / videos / audios using HappyWan (requires workspace_id).
+- **Parameters**:
+  - `model`: Model version (default: happywan-prime)
+  - `prompt`: Text description (required, max 25000 chars, media referenced in order)
+  - `reference_task_type`: auto (default) or reference
+  - `reference_image_urls`: Reference image URLs, semicolon-separated (max 50)
+  - `reference_video_urls`: Reference video URLs, semicolon-separated (max 10, total <= 45s)
+  - `reference_audio_urls`: Reference audio URLs, semicolon-separated (max 10, total <= 45s)
+  - `resolution`, `ratio`, `duration`, `audio`, `watermark`, `seed`, `output_format`, `return_last_frame`: same as above
+
+#### 21. HappyWan Video Edit
+Edit existing videos with text instructions using HappyWan (requires workspace_id).
+- **Parameters**:
+  - `model`: Model version (default: happywan-prime)
+  - `prompt`: Editing instruction (required, max 25000 chars)
+  - `video_urls`: URLs of the videos to edit, semicolon-separated (required)
+  - `reference_image_urls` / `reference_audio_urls`: Optional extra references
+  - `resolution`, `audio`, `watermark`, `seed`, `output_format`, `return_last_frame`: same as above
+  - Note: aspect ratio is forced to adaptive and duration to smart mode by the API
+
+#### 22. HappyWan Video Extend
+Extend existing videos with extension instructions using HappyWan (requires workspace_id).
+- **Parameters**:
+  - `model`: Model version (default: happywan-prime)
+  - `prompt`: Extension instruction (required, max 25000 chars)
+  - `video_urls`: URLs of the videos to extend, semicolon-separated (required, videos only)
+  - `resolution`, `duration`, `audio`, `watermark`, `seed`, `output_format`, `return_last_frame`: same as above
+  - Note: aspect ratio is forced to adaptive by the API
 
 ## Notes
 

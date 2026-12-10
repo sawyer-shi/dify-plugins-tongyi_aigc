@@ -1,0 +1,169 @@
+identity:
+  name: "happywan_video_extend"
+  author: "sawyer-shi"
+  label:
+    en_US: "HappyWan-Video Extend"
+    zh_Hans: "HappyWan-视频延长"
+description:
+  human:
+    en_US: "Extend an existing video with extension instructions using the HappyWan all-in-one video model"
+    zh_Hans: "使用 HappyWan 全能视频模型根据延长指令扩展已有视频"
+  llm: "Extend a video with HappyWan (reference_task_type=extend). Only video inputs are accepted and the aspect ratio is forced to adaptive. Requires the workspace_id credential."
+parameters:
+  - name: model
+    type: select
+    required: true
+    label:
+      en_US: "Model"
+      zh_Hans: "模型"
+    human_description:
+      en_US: "HappyWan model version. prime = faster, capabilities aligned with the standard version"
+      zh_Hans: "HappyWan 模型版本。prime 为优速版，能力对齐标准版"
+    llm_description: "HappyWan model version"
+    form: form
+    default: "happywan-prime"
+    options:
+      - value: "happywan-prime"
+        label:
+          en_US: "HappyWan Prime (Fast)"
+          zh_Hans: "HappyWan 优速版"
+      - value: "happywan"
+        label:
+          en_US: "HappyWan (Standard)"
+          zh_Hans: "HappyWan 标准版"
+      - value: "happywan-prime-us"
+        label:
+          en_US: "HappyWan Prime US (International)"
+          zh_Hans: "HappyWan 优速版（国际站）"
+  - name: prompt
+    type: string
+    required: true
+    label:
+      en_US: "Extension Instruction"
+      zh_Hans: "延长指令"
+    human_description:
+      en_US: "Text instruction describing how the video should be extended (max 25000 chars). Include extension intent keywords such as 延长 / extend"
+      zh_Hans: "描述如何延长视频的文本指令（最多25000字符）。请包含 延长 / extend 等延长意图关键词"
+    llm_description: "Text instruction describing the extension to apply"
+    form: llm
+  - name: video_urls
+    type: string
+    required: true
+    label:
+      en_US: "Video URLs to Extend"
+      zh_Hans: "待延长视频URL"
+    human_description:
+      en_US: "Public URLs (http/https) or OSS temporary URLs of the videos to extend, separated by semicolons (mp4/mov, 2-45s each, max 200MB each)"
+      zh_Hans: "待延长视频的公网URL（http/https）或OSS临时URL，分号分隔（mp4/mov，单段2-45秒，单段最大200MB）"
+    llm_description: "URLs of the videos to extend, separated by semicolons"
+    form: llm
+  - name: resolution
+    type: select
+    required: false
+    label:
+      en_US: "Resolution"
+      zh_Hans: "分辨率"
+    human_description:
+      en_US: "Output resolution: 480P, 720P or 1080P (default 1080P)"
+      zh_Hans: "输出分辨率：480P、720P 或 1080P（默认1080P）"
+    llm_description: "Output resolution"
+    form: form
+    default: "1080P"
+    options:
+      - value: "480P"
+        label:
+          en_US: "480P"
+          zh_Hans: "480P"
+      - value: "720P"
+        label:
+          en_US: "720P"
+          zh_Hans: "720P"
+      - value: "1080P"
+        label:
+          en_US: "1080P"
+          zh_Hans: "1080P"
+  - name: duration
+    type: number
+    required: false
+    label:
+      en_US: "Duration (seconds)"
+      zh_Hans: "时长(秒)"
+    human_description:
+      en_US: "Extension duration: integer within [2, 45]. -1 (default) lets the model choose. For one-way extension this is the length of the extended segment; for two-way extension it is the total length of the extension plus the input video"
+      zh_Hans: "延长时长：[2, 45]之间的整数。-1（默认）由模型决定。单向延长时为延长片段时长；双向延长时为延长片段+输入视频的总时长"
+    llm_description: "Extension duration in seconds"
+    form: form
+    default: -1
+    min: -1
+    max: 45
+  - name: audio
+    type: boolean
+    required: false
+    label:
+      en_US: "Auto Audio"
+      zh_Hans: "自动音频"
+    human_description:
+      en_US: "Whether the output video contains audio (default true, same price either way)"
+      zh_Hans: "输出视频是否包含音频（默认开启，开关价格相同）"
+    llm_description: "Whether the output video contains audio"
+    form: form
+    default: true
+  - name: watermark
+    type: boolean
+    required: false
+    label:
+      en_US: "Watermark"
+      zh_Hans: "水印"
+    human_description:
+      en_US: "Whether to add a watermark to the output video (default false)"
+      zh_Hans: "是否为输出视频添加水印（默认关闭）"
+    llm_description: "Whether to add watermark"
+    form: form
+    default: false
+  - name: seed
+    type: number
+    required: false
+    label:
+      en_US: "Seed"
+      zh_Hans: "随机种子"
+    human_description:
+      en_US: "Random seed in [0, 2147483647], -1 for a random seed"
+      zh_Hans: "随机种子，范围 [0, 2147483647]，-1 表示随机"
+    llm_description: "Random seed for reproducibility"
+    form: form
+  - name: output_format
+    type: select
+    required: false
+    label:
+      en_US: "Output Format"
+      zh_Hans: "输出格式"
+    human_description:
+      en_US: "Output video format (default mp4)"
+      zh_Hans: "输出视频格式（默认mp4）"
+    llm_description: "Output video format"
+    form: form
+    default: "mp4"
+    options:
+      - value: "mp4"
+        label:
+          en_US: "mp4"
+          zh_Hans: "mp4"
+      - value: "mov"
+        label:
+          en_US: "mov"
+          zh_Hans: "mov"
+  - name: return_last_frame
+    type: boolean
+    required: false
+    label:
+      en_US: "Return Last Frame"
+      zh_Hans: "返回尾帧"
+    human_description:
+      en_US: "Whether to return the last frame of the generated video as a JPEG image (default false)"
+      zh_Hans: "是否返回生成视频的尾帧图像（JPEG，默认关闭）"
+    llm_description: "Whether to return the last frame image of the generated video"
+    form: form
+    default: false
+extra:
+  python:
+    source: tools/happywan_video_extend.py

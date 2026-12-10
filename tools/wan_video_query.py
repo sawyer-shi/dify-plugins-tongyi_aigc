@@ -34,7 +34,6 @@ class WanVideoQueryTool(Tool):
 
             download_video = tool_parameters.get("download_video", "false") == "true"
 
-            api_url = f"https://dashscope.aliyuncs.com/api/v1/tasks/{task_id}"
             headers = {
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
@@ -43,52 +42,69 @@ class WanVideoQueryTool(Tool):
             yield self.create_text_message("🔍 正在查询视频生成结果...")
             yield self.create_text_message(f"📋 任务ID: {task_id}")
 
-            try:
-                response = requests.get(api_url, headers=headers, timeout=60)
-            except requests.exceptions.Timeout:
-                yield self.create_text_message("❌ 请求超时，请稍后重试")
-                return
-            except requests.exceptions.RequestException as e:
-                yield self.create_text_message(f"❌ 请求失败: {str(e)}")
-                return
-
-            try:
-                result_data = (
-                    response.json() if response.status_code == 200 else {}
+            # HappyWan / wan3.0 tasks only exist on the workspace-bound MaaS
+            # endpoint, so try it first when a workspace is configured.
+            candidates: list[tuple[str, str]] = []
+            maas_url, maas_error = build_wan3_api_url(
+                self.runtime.credentials, task_id=task_id
+            )
+            if not maas_error:
+                candidates.append((maas_url, "MaaS"))
+            candidates.append(
+                (
+                    f"https://dashscope.aliyuncs.com/api/v1/tasks/{task_id}",
+                    "DashScope",
                 )
-            except json.JSONDecodeError as e:
-                logger.error("Failed to parse JSON: %s - %s", str(e), response.text[:300])
-                yield self.create_text_message("❌ API 响应解析失败（非JSON）")
-                return
+            )
 
-            task_status = result_data.get("output", {}).get("task_status")
-            if task_status == "UNKNOWN":
-                maas_url, maas_error = build_wan3_api_url(
-                    self.runtime.credentials, task_id=task_id
-                )
-                if not maas_error:
-                    yield self.create_text_message(
-                        "ℹ️ DashScope端点未找到该任务，正在尝试万相3.0 MaaS端点查询..."
+            result_data: dict[str, Any] = {}
+            fallback_data: dict[str, Any] = {}
+            last_error: tuple[int, str] | None = None
+            for url, label in candidates:
+                try:
+                    response = requests.get(url, headers=headers, timeout=60)
+                except requests.exceptions.Timeout:
+                    yield self.create_text_message("❌ 请求超时，请稍后重试")
+                    return
+                except requests.exceptions.RequestException as e:
+                    last_error = (0, str(e))
+                    continue
+
+                if response.status_code != 200:
+                    last_error = (response.status_code, response.text[:500])
+                    continue
+
+                try:
+                    data = response.json()
+                except json.JSONDecodeError:
+                    logger.error(
+                        "Failed to parse JSON from %s: %s",
+                        label,
+                        response.text[:300],
                     )
-                    try:
-                        maas_response = requests.get(maas_url, headers=headers, timeout=60)
-                    except requests.exceptions.RequestException:
-                        maas_response = None
-                    if maas_response is not None and maas_response.status_code == 200:
-                        try:
-                            maas_data = maas_response.json()
-                        except json.JSONDecodeError:
-                            maas_data = {}
-                        if maas_data.get("output", {}).get("task_status") not in (
-                            None,
-                            "UNKNOWN",
-                        ):
-                            result_data = maas_data
+                    last_error = (response.status_code, response.text[:500])
+                    continue
 
-            if response.status_code != 200 and result_data == {}:
-                yield self.create_text_message(f"❌ API 响应状态码: {response.status_code}")
-                if response.text:
-                    yield self.create_text_message(f"🔧 响应内容: {response.text[:500]}")
+                task_status = data.get("output", {}).get("task_status")
+                if task_status not in (None, "UNKNOWN"):
+                    result_data = data
+                    break
+
+                if not fallback_data:
+                    fallback_data = data
+                    if len(candidates) > 1:
+                        yield self.create_text_message(
+                            f"ℹ️ {label}端点未找到该任务，正在尝试下一个端点查询..."
+                        )
+
+            if not result_data:
+                result_data = fallback_data
+
+            if not result_data:
+                status_code, detail = last_error or (0, "")
+                yield self.create_text_message(f"❌ API 响应状态码: {status_code}")
+                if detail:
+                    yield self.create_text_message(f"🔧 响应内容: {detail[:500]}")
                 return
 
             yield self.create_text_message(self._format_response_text(result_data))

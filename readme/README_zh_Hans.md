@@ -4,12 +4,18 @@
 
 ## 版本信息
 
-- **当前版本**: v0.0.5
-- **发布日期**: 2026-09-20
+- **当前版本**: v0.0.6
+- **发布日期**: 2026-09-28
 - **兼容性**: Dify 插件框架
 - **Python 版本**: 3.12
 
 ### 版本历史
+- **v0.0.6** (2026-09-28):
+  - 新增 **HappyWan** 全能视频生成模型（happywan / happywan-prime / happywan-prime-us）
+  - HappyWan 能力：文生视频、首帧/尾帧/首尾帧、全模态参考（图/视频/音频）、视频编辑、视频延长——最长45秒、24fps，最多70个参考输入（50图/10视频/10音频），提示词最长25000字符
+  - 新增 HappyWan 工具：happywan_text_2_video、happywan_image_2_video、happywan_reference_video、happywan_video_edit、happywan_video_extend
+  - HappyWan 必须配置 `workspace_id` 凭据（仅支持业务空间专属域名）
+  - 视频查询工具在配置了业务空间时优先查询 MaaS 端点，HappyWan/wan3.0 任务一次请求即可命中
 - **v0.0.5** (2026-09-20):
   - 新增 **万相wan3.0**（wan3.0-video / wan3.0-video-prime）全能视频生成模型支持
   - wan3.0 能力：文生视频、首帧/首尾帧生视频、全模态参考生视频（图/视频/音频自由组合）、文件生视频、网页生视频、视频编辑、视频延长（最长30秒、30fps）
@@ -49,8 +55,8 @@
 <img width="326" height="1141" alt="cn" src="https://github.com/user-attachments/assets/4f410524-c1f0-4146-b8b0-fe8f63e0ef64" /><img width="291" height="1210" alt="EN" src="https://github.com/user-attachments/assets/fe507baa-51d3-457b-9f38-affd8a9f573a" />
 
 - **多种生成模式**: 文生图、文生视频、图生图、图生视频、图像翻译
-- **最新 AI 模型**: 支持 wan3.0、wan2.7、qwen-image2.0、Z-image、wan2.6、wan2.5、wan2.2 等图像与视频模型
-- **万相3.0全能视频**: 文生视频、首尾帧、参考生视频（图/视频/音频）、文件/网页生视频、视频编辑与延长，最长30秒、30fps
+- **最新 AI 模型**: 支持 HappyWan、wan3.0、qwen-image2.0/3.0、Z-image、HappyHorse1.1 等图像与视频模型
+- **HappyWan全能视频**: 文生视频、首尾帧、多模态参考（图/视频/音频）、视频编辑与延长，最长45秒、24fps，最多70个参考输入
 - **灵活的图像尺寸**: 多种宽高比，从 1:1 到 21:9，支持多种分辨率
 - **视频生成**: 创建可自定义时长的视频（wan3.0 最长30秒），支持同步音频生成
 - **图像翻译**: AI 驱动的 OCR 和翻译功能（支持14+种语言）
@@ -201,7 +207,18 @@ AI 驱动的 OCR 和翻译功能，翻译图像中的文字。
   - 实时任务状态
   - 视频下载 URL 获取
   - 可选自动下载视频
-  - 任务在 DashScope 端点不存在时自动回退万相3.0 MaaS 端点查询（需配置 workspace_id + region 凭据）
+  - 配置了业务空间时优先查询 MaaS 端点，HappyWan/wan3.0 任务一次请求即可命中（保留 DashScope 回退）
+
+#### HappyWan 视频生成 (happywan_*)
+使用 HappyWan 全能模型生成视频（需配置 workspace_id）。
+- **支持模型**: happywan-prime、happywan、happywan-prime-us
+- **工具**: happywan_text_2_video、happywan_image_2_video、happywan_reference_video、happywan_video_edit、happywan_video_extend
+- **功能特性**:
+  - 最长45秒、24fps（默认智能时长，-1）
+  - 最多70个参考输入（50图/10视频/10音频），提示词中可按 图1/视频1/音频1 指代
+  - 显式任务类型：auto、reference、edit（自适应宽高比+智能时长）、extend（自适应宽高比，仅视频素材）
+  - 分辨率480P/720P/1080P，宽高比含自适应与21:9
+  - 输出格式mp4或mov，可选返回尾帧图像
 
 #### 图片翻译结果查询 (qwen_image_translate_query)
 查询图片翻译任务状态和结果。
@@ -451,6 +468,59 @@ AI 驱动的 OCR 和翻译功能，翻译图像中的文字。
   - `duration`: 视频时长（秒），取值范围[2, 15]（默认：5）
   - `watermark`: 启用/禁用水印（默认：启用）
   - `seed`: 随机种子可复现
+
+#### 18. HappyWan 文生视频
+使用 HappyWan 全能模型根据文本生成视频（需配置 workspace_id）。
+- **参数**:
+  - `model`: 模型版本（默认：happywan-prime；另有 happywan、happywan-prime-us）
+  - `prompt`: 视频生成的文本描述（必需，最多25000字符）
+  - `resolution`: 视频分辨率 - 480P、720P 或 1080P（默认：1080P）
+  - `ratio`: 宽高比 - adaptive（默认）、21:9、16:9、4:3、1:1、3:4、9:16
+  - `duration`: 视频时长（秒），[2, 45] 或 -1 智能时长（默认：-1）
+  - `audio`: 输出视频是否包含音频（默认：开启）
+  - `watermark`: 启用/禁用水印（默认：关闭）
+  - `seed`: 随机种子可复现
+  - `output_format`: 输出视频格式 - mp4 或 mov（默认：mp4）
+  - `return_last_frame`: 是否返回尾帧图像（默认：关闭）
+
+#### 19. HappyWan 图生视频
+使用 HappyWan 根据首帧/尾帧/首尾帧图片生成视频（需配置 workspace_id）。
+- **参数**:
+  - `model`: 模型版本（默认：happywan-prime）
+  - `prompt`: 视频生成的文本描述（可选，最多25000字符）
+  - `image_input` / `img_url`: 首帧图片文件或URL
+  - `last_frame_input` / `last_frame_url`: 可选尾帧图片文件或URL
+  - `resolution`、`ratio`、`duration`、`audio`、`watermark`、`seed`、`output_format`、`return_last_frame`: 同上
+
+#### 20. HappyWan 参考生视频
+使用 HappyWan 根据分类参考素材（图/视频/音频）生成视频（需配置 workspace_id）。
+- **参数**:
+  - `model`: 模型版本（默认：happywan-prime）
+  - `prompt`: 文本描述（必需，最多25000字符，可按顺序指代素材）
+  - `reference_task_type`: auto（默认）或 reference
+  - `reference_image_urls`: 参考图片URL，分号分隔（最多50张）
+  - `reference_video_urls`: 参考视频URL，分号分隔（最多10段，总时长≤45秒）
+  - `reference_audio_urls`: 参考音频URL，分号分隔（最多10段，总时长≤45秒）
+  - `resolution`、`ratio`、`duration`、`audio`、`watermark`、`seed`、`output_format`、`return_last_frame`: 同上
+
+#### 21. HappyWan 视频编辑
+使用 HappyWan 根据文本指令编辑已有视频（需配置 workspace_id）。
+- **参数**:
+  - `model`: 模型版本（默认：happywan-prime）
+  - `prompt`: 编辑指令（必需，最多25000字符）
+  - `video_urls`: 待编辑视频URL，分号分隔（必需）
+  - `reference_image_urls` / `reference_audio_urls`: 可选补充参考素材
+  - `resolution`、`audio`、`watermark`、`seed`、`output_format`、`return_last_frame`: 同上
+  - 注意：宽高比由接口固定为自适应，时长固定为智能模式
+
+#### 22. HappyWan 视频延长
+使用 HappyWan 根据延长指令扩展已有视频（需配置 workspace_id）。
+- **参数**:
+  - `model`: 模型版本（默认：happywan-prime）
+  - `prompt`: 延长指令（必需，最多25000字符）
+  - `video_urls`: 待延长视频URL，分号分隔（必需，仅支持视频）
+  - `resolution`、`duration`、`audio`、`watermark`、`seed`、`output_format`、`return_last_frame`: 同上
+  - 注意：宽高比由接口固定为自适应
 
 ## 注意事项
 
