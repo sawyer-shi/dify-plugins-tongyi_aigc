@@ -17,6 +17,7 @@ from tools._wan3 import (
     explain_maas_error,
     is_wan3_model,
     mask_wan3_media_for_debug,
+    resolve_wan3_region,
     validate_wan3_media,
 )
 
@@ -297,6 +298,9 @@ class WanReferenceVideoTool(Tool):
                 if wan3_error:
                     yield self.create_text_message(wan3_error)
                     return
+                yield self.create_text_message(
+                    f"🌐 业务空间地域: {resolve_wan3_region(self.runtime.credentials)}"
+                )
             else:
                 api_url = "https://dashscope.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis"
             headers = {

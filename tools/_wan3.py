@@ -53,6 +53,18 @@ def resolve_wan3_region(credentials: dict[str, Any]) -> str:
     return region if region in WAN3_REGION_HOSTS else WAN3_DEFAULT_REGION
 
 
+def validate_wan3_region(credentials: dict[str, Any]) -> str:
+    """Reject unsupported non-empty region values instead of silently falling back."""
+    region = str(credentials.get("region") or "").strip()
+    if not region or region in WAN3_REGION_HOSTS:
+        return ""
+    return (
+        f"❌ region 取值不正确: {region}。支持的地域: "
+        "cn-beijing、cn-hongkong、ap-southeast-1、ap-northeast-1、"
+        "eu-central-1、us-east-1；留空默认使用 cn-beijing"
+    )
+
+
 def validate_workspace_id_format(workspace_id: Any) -> str:
     """Return an error message when the workspace ID looks malformed (blank is valid)."""
     value = str(workspace_id or "").strip()
@@ -135,6 +147,9 @@ def build_wan3_api_url(
     format_error = validate_workspace_id_format(workspace_id)
     if format_error:
         return "", format_error
+    region_error = validate_wan3_region(credentials)
+    if region_error:
+        return "", region_error
     host = WAN3_REGION_HOSTS[resolve_wan3_region(credentials)]
     if task_id:
         path = f"/api/v1/tasks/{task_id}"

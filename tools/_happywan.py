@@ -18,6 +18,7 @@ from tools._wan3 import (
     explain_maas_connection_error,
     explain_maas_error,
     resolve_wan3_region,
+    validate_wan3_region,
     validate_workspace_id_format,
 )
 
@@ -73,6 +74,9 @@ def build_happywan_api_url(
     format_error = validate_workspace_id_format(workspace_id)
     if format_error:
         return "", format_error
+    region_error = validate_wan3_region(credentials)
+    if region_error:
+        return "", region_error
     host = WAN3_REGION_HOSTS[resolve_wan3_region(credentials)]
     if task_id:
         path = f"/api/v1/tasks/{task_id}"
@@ -336,6 +340,9 @@ class HappyWanMixin:
         if url_error:
             yield self.create_text_message(url_error)
             return
+        yield self.create_text_message(
+            f"🌐 业务空间地域: {resolve_wan3_region(self.runtime.credentials)}"
+        )
 
         headers = {
             "Authorization": f"Bearer {api_key}",

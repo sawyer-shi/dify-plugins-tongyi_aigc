@@ -49,11 +49,17 @@ class WanVideoQueryTool(Tool):
             # HappyWan / wan3.0 tasks only exist on the workspace-bound MaaS
             # endpoint, so try it first when a workspace is configured.
             candidates: list[tuple[str, str]] = []
+            maas_config_error = ""
             maas_url, maas_error = build_wan3_api_url(
                 self.runtime.credentials, task_id=task_id
             )
             if not maas_error:
                 candidates.append((maas_url, "MaaS"))
+            elif str(self.runtime.credentials.get("workspace_id") or "").strip():
+                # workspace_id is configured but invalid (bad format or
+                # unsupported region): surface it instead of silently
+                # skipping the MaaS endpoint.
+                maas_config_error = maas_error
             candidates.append(
                 (
                     f"https://dashscope.aliyuncs.com/api/v1/tasks/{task_id}",
@@ -110,6 +116,11 @@ class WanVideoQueryTool(Tool):
 
             if not result_data:
                 result_data = fallback_data
+
+            if maas_config_error:
+                yield self.create_text_message(
+                    f"ℹ️ 本次仅查询了 DashScope 端点：{maas_config_error}"
+                )
 
             if not result_data:
                 status_code, detail = last_error or (0, "")
