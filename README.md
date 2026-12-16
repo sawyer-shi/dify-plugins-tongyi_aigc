@@ -5,12 +5,12 @@ A powerful Dify plugin providing comprehensive AI-powered image and video genera
 ## Version Information
 
 - **Current Version**: v0.0.6
-- **Release Date**: 2026-09-28
+- **Release Date**: 2026-12-13
 - **Compatibility**: Dify Plugin Framework
 - **Python Version**: 3.12
 
 ### Version History
-- **v0.0.6** (2026-09-28):
+- **v0.0.6** (2026-12-13):
   - Added **HappyWan** all-in-one video generation models (happywan / happywan-prime / happywan-prime-us)
   - HappyWan capabilities: text-to-video, first/last/first+last frame, all-reference (image/video/audio), video editing, video extension - up to 45s at 24fps, up to 70 reference inputs (50 images / 10 videos / 10 audios), 25000-char prompts
   - New HappyWan tools: happywan_text_2_video, happywan_image_2_video, happywan_reference_video, happywan_video_edit, happywan_video_extend

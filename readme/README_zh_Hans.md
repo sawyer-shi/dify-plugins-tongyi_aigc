@@ -5,12 +5,12 @@
 ## 版本信息
 
 - **当前版本**: v0.0.6
-- **发布日期**: 2026-09-28
+- **发布日期**: 2026-12-13
 - **兼容性**: Dify 插件框架
 - **Python 版本**: 3.12
 
 ### 版本历史
-- **v0.0.6** (2026-09-28):
+- **v0.0.6** (2026-12-13):
   - 新增 **HappyWan** 全能视频生成模型（happywan / happywan-prime / happywan-prime-us）
   - HappyWan 能力：文生视频、首帧/尾帧/首尾帧、全模态参考（图/视频/音频）、视频编辑、视频延长——最长45秒、24fps，最多70个参考输入（50图/10视频/10音频），提示词最长25000字符
   - 新增 HappyWan 工具：happywan_text_2_video、happywan_image_2_video、happywan_reference_video、happywan_video_edit、happywan_video_extend
